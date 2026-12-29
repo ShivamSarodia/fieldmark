@@ -16,6 +16,8 @@ def exercise(browser, url, width):
     page.goto(url+'#favorites', wait_until='domcontentloaded')
     loc = page.locator
     loc('.favorites').wait_for()
+    assert loc('#levelTitle').inner_text() == 'Shortlist'
+    assert loc('.empty svg path').evaluate("p=>p.getAttribute('d')===paths.bookmark && !!paths.bookmark")
     assert loc('#askFavorites').is_disabled()
     assert loc('#askFavorites svg path').evaluate("p=>p.getAttribute('d')===paths.sparkle && !!paths.sparkle")
     client = page.context.new_cdp_session(page)
@@ -59,6 +61,18 @@ def exercise(browser, url, width):
             page.mouse.up()
         page.wait_for_timeout(230)
 
+    page.goto(url+keys[-1], wait_until='domcontentloaded')
+    bookmark = loc('.detailBar .star')
+    toast = loc('#addition')
+    bookmark.tap()
+    toast.wait_for()
+    assert toast.locator('span').inner_text() == 'Snowy Plover added'
+    bookmark.tap()
+    assert toast.is_hidden() and saved() == []
+    bookmark.tap()
+    toast.get_by_role('link', name='View shortlist').tap()
+    loc('.favorites').wait_for()
+    assert toast.is_hidden() and loc('.cardMain').get_attribute('href') == keys[-1]
     seed(keys)
     assert page.evaluate("document.body.scrollWidth<=innerWidth")
     text = prompt()

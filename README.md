@@ -2,7 +2,7 @@
 
 [Open Fieldmark](https://shivamsarodia.github.io/fieldmark/) · [Red-shouldered Hawk](https://shivamsarodia.github.io/fieldmark/#bird/5206)
 
-A field guide to 696 California birds with searchable taxonomy, illustrated plumages, photographs, field marks, lookalikes and local BirdNET estimates. Location settings and favorites stay in the browser.
+A field guide to 696 California birds with searchable taxonomy, illustrated plumages, photographs, field marks, lookalikes and local BirdNET estimates. Location settings and your shortlist stay in the browser.
 
 ## Run locally
 

@@ -43,7 +43,7 @@ header{position:sticky;top:0;z-index:2;background:var(--paper);color:#1a4135;pad
 /* The separator falls outside the subtitle when the rank wraps to a new line. */
 #levelRank::before{content:"·";position:absolute;left:-.55em}
 #levelRank:not(:empty)+#total::before{content:" · ";white-space:pre}
-.locationButton{background:var(--tint);margin-left:4px;width:40px;height:40px}
+.locationButton{margin-left:4px;width:40px;height:40px}
 .locationButton .icon{width:20px;height:20px}
 .locationButton span{display:none}
 #searchButton[aria-expanded=true]{background:var(--green);color:white}
@@ -53,7 +53,8 @@ header{position:sticky;top:0;z-index:2;background:var(--paper);color:#1a4135;pad
 .search input{flex:1;height:100%;color:var(--ink);font-size:16px}
 footer{justify-content:space-between}
 @media(hover:hover){
- .toolbar a:hover,#searchButton:hover,#askFavorites:enabled:hover,#searchRow button:hover,.locationButton:hover{background:#dce9df;color:var(--green)}
+ .toolbar a:hover,#searchButton:hover,#askFavorites:enabled:hover,#searchRow button:hover{background:#dce9df;color:var(--green)}
+ .locationButton:hover{color:var(--green)}
 }
 @media(max-width:760px){
  header .wrap{width:calc(100% - 18px)}
@@ -277,9 +278,11 @@ html:has(#zoom[open]){overflow:hidden}
 .favorites .swiping .cardMain,.favorites .swiping .remove{transition:none}
 .favorites .armed .remove{background:#912e21}
 .favorites .armed .remove .icon{transform:scale(1.28)}
-#removal{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:15px;justify-content:space-between;width:max-content;max-width:92%;border-radius:13px;background:var(--ink);color:white;padding:4px 6px 4px 16px;box-shadow:0 4px 18px #192f2a33;font-size:.94rem}
-#removal button{min-height:44px;color:#ffdb93;padding:0 12px}
-#removal button:focus-visible{outline-offset:-3px}
+.toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:15px;justify-content:space-between;width:max-content;max-width:92%;border-radius:13px;background:var(--ink);color:white;padding:4px 6px 4px 16px;box-shadow:0 4px 18px #192f2a33;font-size:.94rem}
+.toast button,.toast a{min-height:44px;color:#ffdb93;padding:0 12px}
+.toast a{display:flex;align-items:center;flex:none;font-weight:600}
+.toast span{overflow-wrap:anywhere}
+.toast button:focus-visible,.toast a:focus-visible{outline-offset:-3px}
 @media(hover:hover){.favorites .cardMain:hover{background:#f8faf6}.favorites .remove:hover{background:#912e21}}
 @media(prefers-reduced-motion:reduce){.favorites .cardMain,.favorites .remove,.favorites .remove .icon{transition:none}}
 
