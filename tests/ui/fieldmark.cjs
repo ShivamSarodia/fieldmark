@@ -297,9 +297,12 @@ for(const key of rankKeys){
  assert.equal(btn.getAttribute('aria-pressed'),'false');
  btn.click();
  assert.equal(saved.w.location.href,url);
+ assert(!getSaved('#addition').hidden);
+ assert.equal(getSaved('#addition span').textContent,btn.getAttribute('aria-label').slice('Shortlist '.length)+' added');
  assert.equal(btn.getAttribute('aria-pressed'),'true');
  if(!key.startsWith('#bird/')){
   getSaved('.branchTitle[href="'+key+'"]').click();
+  assert(getSaved('#addition').hidden);
   assert.equal(starAt(key).getAttribute('aria-pressed'),'true');
  }
 }

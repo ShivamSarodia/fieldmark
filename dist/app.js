@@ -134,7 +134,7 @@ function saveFavorites(){
 }
 window.addEventListener('storage',event=>{
  if(event.key!==favoritesKey&&event.key!==null)return;
- dismissRemoval();
+ dismissToast();
  favorites=readFavorites();
  syncStars();
  if(inFavorites())renderFavorites();
@@ -144,28 +144,40 @@ function favoriteRow(key,bird){
  const label=common?`<span class="speciesName">${esc(title)}</span><span class="common">${esc(common)}</span>`:name(bird);
  return `<article class="card"><a class="cardMain" draggable="false" href="${esc(key)}" data-act="branch">${cover(bird)}<span class="cardText">${label}</span><span class="rank">${rank}</span></a><button class="remove" data-act="removeFavorite" data-key="${esc(key)}" aria-label="Remove ${esc(title)} from shortlist">${icon('trash')}</button></article>`;
 }
-let removed,undoTimer;
-function dismissRemoval(){
- clearTimeout(undoTimer);
+let removed,toastTimer;
+function dismissToast(){
+ clearTimeout(toastTimer);
  removed=null;
  $('#removal').hidden=true;
+ $('#addition').hidden=true;
+}
+function toggleFavorite(key){
+ dismissToast();
+ if(favorites.has(key))favorites.delete(key);
+ else{
+  favorites.add(key);
+  $('#addition span').textContent=entries.get(key).title+' added';
+  $('#addition').hidden=false;
+  toastTimer=setTimeout(dismissToast,5000);
+ }
+ saveFavorites();
 }
 function removeFavorite(key){
  if(!inFavorites()||!favorites.has(key))return;
- dismissRemoval();
+ dismissToast();
  removed={key,index:[...favorites].indexOf(key)};
  favorites.delete(key);
  saveFavorites();
  $('#removal').hidden=false;
  $('#removal span').textContent=entries.get(key).title+' removed';
- undoTimer=setTimeout(dismissRemoval,7000);
+ toastTimer=setTimeout(dismissToast,7000);
 }
 function undoRemoval(){
  if(!removed)return;
  const keys=[...favorites];
  keys.splice(removed.index,0,removed.key);
  favorites=new Set(keys);
- dismissRemoval();
+ dismissToast();
  saveFavorites();
 }
 // Mobile browsers may suppress the next click after a fast drag. Accept a
@@ -328,7 +340,7 @@ function detail(b){
 }
 function route(){
  previews.reset();
- dismissRemoval();
+ dismissToast();
  const hash=location.hash;
  const match=hash.match(/^#bird\/(\d+)$/);
  const bird=match&&byID.get(Number(match[1]));
@@ -561,11 +573,7 @@ document.addEventListener('click',event=>{
  case 'closeSearch':closeSearch();break;
  case 'settings':navigate('#settings');break;
  case 'settingsBack':settingsBack();break;
- case 'favorite':
-  if(favorites.has(key))favorites.delete(key);
-  else favorites.add(key);
-  saveFavorites();
-  break;
+ case 'favorite':toggleFavorite(key);break;
  case 'removeFavorite':
   removeFavorite(key);
   if(!event.detail)$('#removal button').focus({preventScroll:true});
