@@ -1,5 +1,5 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const prefix='dist/fieldmark/geo/';
+const prefix='dist/geo/';
 const {predict,unpack}=new Function('self',fs.readFileSync(prefix+'worker.js','utf8')+'\nreturn {predict,unpack}')({});
 const model=unpack(fs.readFileSync(prefix+'birdnet-4.1-ca.bin').buffer);
 const [inputs,expected]=JSON.parse(fs.readFileSync('build/geo/reference.json'));

@@ -222,5 +222,5 @@ def exercise(browser, url):
 if __name__ == '__main__':
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=which('chromium'))
-        exercise(browser, sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8088/fieldmark/')
+        exercise(browser, sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8088/')
         browser.close()

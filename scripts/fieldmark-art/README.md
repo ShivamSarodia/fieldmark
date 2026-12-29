@@ -1,6 +1,6 @@
 # Fieldmark artwork
 
-The website reads `dist/fieldmark/variants.js` directly. No importer or source book is needed at runtime. The first entry for a taxon is its cover. `file` is relative to `dist/fieldmark/guide/`. The original 20 reviewed covers keep their filenames. Other filenames identify the source checklist position, panel and crop. `source` identifies the original plate in the supplied Western guide. Taxon IDs in the manifest are authoritative because some plates have moved to a different taxon since this edition.
+The website reads `dist/variants.js` directly. No importer or source book is needed at runtime. The first entry for a taxon is its cover. `file` is relative to `dist/guide/`. The original 20 reviewed covers keep their filenames. Other filenames identify the source checklist position, panel and crop. `source` identifies the original plate in the supplied Western guide. Taxon IDs in the manifest are authoritative because some plates have moved to a different taxon since this edition.
 
 Each view records a label, caption, age, sex, breeding plumage, months and view type. Null means unknown. An empty caption or label means no suitable text was matched. Dates use inclusive ordered calendar months, so September through February is [9,10,11,12,1,2]. Different plumages can overlap. Dates describe the illustrated plumage and do not indicate California presence or breeding activity. A future seasonal filter should handle undated images separately. Avoid assuming an undated juvenile is an adult or that a missing breeding tag means nonbreeding.
 
@@ -15,9 +15,9 @@ for step in index scan tag match splits export
 do
   python "scripts/fieldmark-art/$step.py" || exit 1
 done
-diff -qr build/atlas/staged/guide dist/fieldmark/guide
-diff -u dist/fieldmark/variants.js build/atlas/staged/variants.js
-diff -u dist/fieldmark/guide.js build/atlas/staged/guide.js
+diff -qr build/atlas/staged/guide dist/guide
+diff -u dist/variants.js build/atlas/staged/variants.js
+diff -u dist/guide.js build/atlas/staged/guide.js
 ```
 
 The scan and tag steps cache completed panels. To make targeted label corrections edit picks.py and rerun export. Inspect differences in the staged directory and copy the approved changes to dist. Run the Fieldmark UI tests and check Snowy Plover, Killdeer, a large gallery and a photo-only species at phone widths. If the catalog changes, check the coverage assertions in tests/ui/fieldmark.cjs.

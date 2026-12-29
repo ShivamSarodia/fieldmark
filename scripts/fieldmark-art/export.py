@@ -5,8 +5,8 @@ import re, shutil, json, ast, collections
 D = Path("build/atlas")
 dest = D / "staged"
 (dest / "guide").mkdir(exist_ok=True, parents=True)
-shutil.copyfile("dist/fieldmark/guide.js", dest / "guide.js")
-for cover in Path("dist/fieldmark/guide").glob("*.webp"):
+shutil.copyfile("dist/guide.js", dest / "guide.js")
+for cover in Path("dist/guide").glob("*.webp"):
     shutil.copyfile(cover, dest / "guide" / cover.name)
 db = json.load(open(D / "bound.json"))
 idx = json.load(open(D / "index.json"))

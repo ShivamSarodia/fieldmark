@@ -1,7 +1,7 @@
 // Build responsive WebPs from the checked-in originals with ImageMagick 7.
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const exec=require('node:util').promisify(require('node:child_process').execFile);
-const root=path.resolve(__dirname,'../..'),guide=path.join(root,'dist/fieldmark');
+const root=path.resolve(__dirname,'../..'),guide=path.join(root,'dist');
 const read=name=>fs.readFileSync(path.join(guide,name+'.js'),'utf8');
 const {birds,guideArt,examplePhotos}=new Function(read('birds')+read('variants')+read('guide')+
  ';return {birds,guideArt,examplePhotos}')();
@@ -26,7 +26,7 @@ let files=0;
 async function build(){
  while(jobs.length){
   const [key,cover]=jobs.pop();
-  const input=path.join(key.startsWith('guide/')?guide:path.dirname(guide),key);
+  const input=path.join(guide,key);
   const args=[input,'-strip','-quality','82'];
   for(const edge of cover?[160,320,480]:[160,320]){
    const output=path.join(out,String(edge),key);

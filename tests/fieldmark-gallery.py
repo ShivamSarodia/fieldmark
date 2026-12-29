@@ -99,5 +99,5 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         b=pw.chromium.launch(executable_path=which('chromium'))
         for width in [390,320]:
-            exercise(b,sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8088/fieldmark/',width)
+            exercise(b,sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8088/',width)
         b.close()

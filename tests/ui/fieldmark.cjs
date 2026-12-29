@@ -1,8 +1,8 @@
 const {JSDOM,VirtualConsole}=require('jsdom');
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const src='dist/fieldmark/';
+const src='dist/';
 const read=p=>fs.readFileSync(src+p.split('?')[0],'utf8');
-const home='https://shivamsarodia.github.io/birds/fieldmark/';
+const home='https://shivamsarodia.github.io/fieldmark/';
 function setup(url){
  const vc=new VirtualConsole();let errors=[];
  vc.on('jsdomError',err=>{errors.push(err);console.log(err.message)});
@@ -54,7 +54,7 @@ for(const bird of birds){
  assert(lengths[bird.i]>=3&&lengths[bird.i]<=70,bird.name);
  const html=w.cover(bird);
  if(artIds.has(bird.id))assert(html.includes('guide/'+art[bird.id][0].file));
- else assert(html.includes('/photos/'));
+ else assert(html.includes('photos/'));
  assert(!/blob:|vireos.png|data:image/.test(html));
 }
 console.log('PASS',views.length,'guide views across',artIds.size,'species and remaining photo covers.');
@@ -216,14 +216,14 @@ assert(!guide.d.querySelector('#species').hidden && guide.d.querySelector('#cata
 guide.d.querySelector('[data-act=photos]').click();
 assert(guide.d.querySelector('#viewer .photo'));
 assert.equal(guide.d.querySelector('#birdName').textContent,'Snow Goose');
-assert.equal(guide.d.querySelector('#viewer img[src$="467051457.webp"]').src,'https://shivamsarodia.github.io/birds/photos/467051457.webp');
+assert.equal(guide.d.querySelector('#viewer img[src$="467051457.webp"]').src,'https://shivamsarodia.github.io/fieldmark/photos/467051457.webp');
 assert.equal(guide.d.querySelectorAll('.tile').length,4);
 guide.d.querySelector('[data-act=close]').click();
 assert.equal(guide.w.location.hash,'#family/Anatidae');
 assert.equal(guide.d.querySelector('footer a').href,'https://shivamsarodia.github.io/birds/');
 assert(!guide.errors.length);
 guide.w.close();
-console.log('PASS Fieldmark profile deep link, shared photo directory and Baybird link.');
+console.log('PASS Fieldmark profile deep link, local photo directory and Baybird link.');
 
 const plover=setup(home+'#bird/1505663');
 const view=s=>plover.d.querySelector(s);

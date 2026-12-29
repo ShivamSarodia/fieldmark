@@ -158,8 +158,8 @@ def exercise(browser, url):
     # Use June so the breeding male is first regardless of the test date.
     slow.clock.set_fixed_time('2026-06-15T12:00:00')
     pending = []
-    slow.route('**/fieldmark/guide/**', lambda route: route.abort())
-    slow.route('**/fieldmark/guide/1505663.webp', lambda route: pending.append(route))
+    slow.route('**/guide/**', lambda route: route.abort())
+    slow.route('**/guide/1505663.webp', lambda route: pending.append(route))
     slow.goto(url+'#bird/1505663', wait_until='domcontentloaded')
     slow.wait_for_function("document.querySelector('#viewer img')?.style.backgroundImage.includes('thumbs/320/guide/1505663.webp')")
     pending.pop().continue_()
@@ -191,5 +191,5 @@ def exercise(browser, url):
 if __name__ == '__main__':
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=which('chromium'))
-        exercise(browser, sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8088/fieldmark/')
+        exercise(browser, sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8088/')
         browser.close()

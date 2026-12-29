@@ -142,5 +142,5 @@ if __name__ == '__main__':
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=which('chromium'))
         for width in (390, 320, 1280):
-            exercise(browser, sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8088/fieldmark/', width)
+            exercise(browser, sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8088/', width)
         browser.close()

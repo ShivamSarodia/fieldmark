@@ -7,7 +7,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname,'../..');
 const read = name => JSON.parse(fs.readFileSync(path.join(root,'data',name+'.json')));
 const photos = new Map(read('fieldmark').flatMap(b => b.photos.map(([id]) => [String(id),b.id])));
-const art = vm.runInNewContext(fs.readFileSync(path.join(root,'dist/fieldmark/variants.js'),'utf8')+'\nguideArt');
+const art = vm.runInNewContext(fs.readFileSync(path.join(root,'dist/variants.js'),'utf8')+'\nguideArt');
 const records = read('fieldmark-observations');
 const reviews = read('fieldmark-plumages');
 const details = {};
@@ -37,7 +37,7 @@ for(const id of new Set([...Object.keys(records),...Object.keys(reviews)])){
  }
  details[id]=tags;
 }
-const out = path.join(root,'dist/fieldmark/photo-details.js');
+const out = path.join(root,'dist/photo-details.js');
 const body = '// Photo ID to observed month and verified appearance tags. See scripts/photos/fieldmark.cjs.\nconst photoDetails={\n'+
  Object.entries(details).map(([id,meta])=>' '+id+':'+JSON.stringify(meta)).join(',\n')+'\n};\n';
 if(process.argv.includes('--check'))assert(fs.readFileSync(out,'utf8')===body,'Stale photo metadata');

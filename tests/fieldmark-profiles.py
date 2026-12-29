@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 from shutil import which
 import sys
 
-url = sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8088/fieldmark/'
+url = sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8088/'
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which('chromium'))
     page = browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)

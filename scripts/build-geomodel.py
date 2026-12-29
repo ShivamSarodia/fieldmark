@@ -12,7 +12,7 @@ from onnx import numpy_helper
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'build/geo'
-GUIDE = ROOT / 'dist/fieldmark'
+GUIDE = ROOT / 'dist'
 OUT = GUIDE / 'geo'
 PREFIX = 'BirdNET+_Geomodel_V4.1_Global_17K_'
 # Differences between Fieldmark and the taxonomy bundled with this release.
