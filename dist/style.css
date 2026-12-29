@@ -43,7 +43,7 @@ header{position:sticky;top:0;z-index:2;background:var(--paper);color:#1a4135;pad
 /* The separator falls outside the subtitle when the rank wraps to a new line. */
 #levelRank::before{content:"·";position:absolute;left:-.55em}
 #levelRank:not(:empty)+#total::before{content:" · ";white-space:pre}
-.locationButton{background:var(--tint);margin-left:4px;width:40px;height:40px}
+.locationButton{margin-left:4px;width:40px;height:40px}
 .locationButton .icon{width:20px;height:20px}
 .locationButton span{display:none}
 #searchButton[aria-expanded=true]{background:var(--green);color:white}
@@ -53,7 +53,8 @@ header{position:sticky;top:0;z-index:2;background:var(--paper);color:#1a4135;pad
 .search input{flex:1;height:100%;color:var(--ink);font-size:16px}
 footer{justify-content:space-between}
 @media(hover:hover){
- .toolbar a:hover,#searchButton:hover,#askFavorites:enabled:hover,#searchRow button:hover,.locationButton:hover{background:#dce9df;color:var(--green)}
+ .toolbar a:hover,#searchButton:hover,#askFavorites:enabled:hover,#searchRow button:hover{background:#dce9df;color:var(--green)}
+ .locationButton:hover{color:var(--green)}
 }
 @media(max-width:760px){
  header .wrap{width:calc(100% - 18px)}
