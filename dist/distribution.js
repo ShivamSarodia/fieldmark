@@ -4,7 +4,7 @@ const seasonMonths=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct',
 
 async function showRange(root,b){
  try{
-  rangeIndex??=fetch('ranges.json?v=1').then(response=>{
+  rangeIndex??=fetch('ranges.json?v=2').then(response=>{
    if(!response.ok)throw Error();
    return response.json();
   }).catch(error=>{rangeIndex=null;throw error});
@@ -13,7 +13,16 @@ async function showRange(root,b){
    root.textContent='No seasonal range map available for this bird.';
    return;
   }
-  const {code,dates,map}=entry;
+  root.innerHTML=(entry.parts||[entry]).map(part=>rangeSection(part,b)).join('');
+  for(const img of root.querySelectorAll('img'))img.onerror=()=>img.remove();
+ }catch{root.textContent='Range data unavailable. Try again when online.'}
+}
+
+function rangeSection(entry,b){
+  const {code,dates,map,broader,label}=entry;
+  const title=label||broader||b.name;
+  const heading=label?`<h3>${esc(label)}</h3>`:broader?
+   `<p class="rangeScope">Map and dates cover the broader eBird group <strong>${esc(broader)}</strong> (2023).</p>`:'';
   const period=([a,b])=>a===b?seasonMonths[a-1]:seasonMonths[a-1]+'–'+seasonMonths[b-1];
   const seasons=[
    ['resident','Year-round',''],
@@ -22,14 +31,11 @@ async function showRange(root,b){
    ['nonbreeding','Non-breeding',dates.n&&period(dates.n)]
   ];
   const url='https://science.ebird.org/en/status-and-trends/species/'+code+'/range-map';
-  root.innerHTML=`${map?`<img class="rangeMap" src="ranges/${code}.webp" alt="Seasonal range of ${esc(b.name)}">`:''}
+  return `<section>${heading}${map?`<img class="rangeMap" src="ranges/${code}.webp" alt="Seasonal range of ${esc(title)}">`:''}
    <div class="rangeLegend">${seasons.filter(([key,,months])=>months||key==='resident'&&entry.resident)
     .map(([key,name,months])=>`<div class="${key}"><strong>${name}</strong><span>${months}</span></div>`).join('')}</div>
-   <div class="rangeSource"><a href="${url}" target="_blank" rel="noopener noreferrer">${icon('map')} View range map on eBird</a>
-    <a href="licenses.html#distribution">Sources</a></div>`;
-  const img=root.querySelector('img');
-  if(img)img.onerror=()=>img.remove();
- }catch{root.textContent='Range data unavailable. Try again when online.'}
+   <div class="rangeSource"><a href="${url}" aria-label="View ${esc(title)} range map on eBird" target="_blank" rel="noopener noreferrer">${icon('map')} View range map on eBird</a>
+    <a href="licenses.html#distribution">Sources</a></div></section>`;
 }
 
 function showDistribution(viewer,b,year){

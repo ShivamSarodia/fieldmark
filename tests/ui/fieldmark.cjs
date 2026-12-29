@@ -21,6 +21,26 @@ const {w,d,errors}=setup(home+'#compare/6930,3845');
 const $=s=>d.querySelector(s),all=s=>Array.from(d.querySelectorAll(s)),act=(a,scope='')=>{$(scope+'[data-act="'+a+'"]').click()},click=s=>{assert($(s),s);$(s).click()};
 const type=(s,t)=>{$(s).value=t;$(s).dispatchEvent(new w.Event('input'))};
 const birds=w.eval('birds');
+const ranges=JSON.parse(read('ranges.json'));
+const codes=new Set();
+const ids=new Set(birds.map(b=>String(b.id)));
+for(const [id,entry] of Object.entries(ranges)){
+ assert(ids.has(id));
+ for(const layer of entry.parts||[entry]){
+  assert(layer.map&&/^[a-z0-9]+$/.test(layer.code));
+  assert(!codes.has(layer.code));
+  codes.add(layer.code);
+  const file=fs.readFileSync(src+'ranges/'+layer.code+'.webp');
+  assert.equal(file.toString('ascii',8,12),'WEBP');
+  assert(layer.resident||Object.keys(layer.dates).length);
+  for(const pair of Object.values(layer.dates)){
+   assert(pair.length===2&&pair.every(n=>Number.isInteger(n)&&n>=1&&n<=12));
+  }
+ }
+}
+assert.equal(Object.keys(ranges).length,634);
+assert.equal(codes.size,635);
+console.log('PASS seasonal ranges, local images and calendar months for 634 entries.');
 const artIds=w.eval('guideIds'),lengths=w.eval('lengths');
 const art=w.eval('guideArt');
 assert.equal(artIds.size,630);

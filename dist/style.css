@@ -391,6 +391,9 @@ html:has(#pair[open]){overflow:hidden}
  .modes button{font-size:clamp(.75rem,3.75cqw,.92rem);padding:0 3px;white-space:nowrap}
 }
 .distribution{grid-column:1/-1;min-width:0;padding:2px 5px;color:var(--muted);font-size:.9rem}
+.rangeInfo section+section{margin-top:20px;border-top:1px solid var(--line);padding-top:17px}
+.rangeInfo h3{font:600 1.18rem/1.3 var(--serif);margin:0 0 10px;color:var(--ink)}
+.rangeScope{margin:0 0 12px;font-size:.86rem}
 .rangeMap{display:block;width:100%;border-radius:12px;margin-bottom:16px}
 .rangeLegend{display:grid;gap:7px}
 .rangeLegend>div{display:flex;align-items:center;gap:9px;flex-wrap:wrap}

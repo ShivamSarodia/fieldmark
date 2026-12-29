@@ -1,17 +1,21 @@
 """Stage the Fieldmark seasonal index and optional range maps. See MAINTENANCE.md."""
 import argparse
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import date, timedelta
 from functools import cache
 import hashlib
+from http.client import HTTPException
 import json
 import math
 import os
 from pathlib import Path
 import tarfile
+import time
 from urllib.parse import urlencode
 from urllib.request import urlopen
-from urllib.error import HTTPError, URLError
+from urllib.error import URLError
 
+import numpy as np
 import rdata
 import shapely
 from pyogrio.raw import read
@@ -25,6 +29,22 @@ API = 'https://st-download.ebird.org/v1'
 ALIASES = {'Porphyrio martinicus': 'Porphyrio martinica',
            'Nannus pacificus': 'Troglodytes pacificus',
            'Nannus hiemalis': 'Troglodytes hiemalis'}
+# Taxa included in a broader 2023 model. Explicitly credit the original
+# model in the interface, including where the common name has not changed.
+BROADER = {
+    'Numenius hudsonicus': 'Numenius phaeopus',
+    'Tringa inornata': 'Tringa semipalmata',
+    'Calonectris borealis': 'Calonectris borealis/diomedea',
+    'Sula brewsteri': 'Sula leucogaster/brewsteri',
+    'Ardea egretta': 'Ardea alba',
+    'Vireo swainsoni': 'Vireo gilvus',
+    'Cistothorus paludicola': 'Cistothorus palustris',
+    'Troglodytes aedon': 'Troglodytes aedon/musculus',
+    'Tarsiger cyanurus': 'Tarsiger cyanurus/albocoeruleus',
+    'Setophaga aestiva': 'Setophaga petechia',
+}
+# Fieldmark groups the two leaf warblers, but Cornell models each separately.
+PAIR = {'Phylloscopus borealis/examinandus': ['Phylloscopus borealis', 'Phylloscopus examinandus']}
 SEASONS = {'breeding': 'b', 'nonbreeding': 'n', 'prebreeding_migration': 'pre',
            'postbreeding_migration': 'post'}
 COLORS = {'breeding': '#e17b42', 'nonbreeding': '#488ac1',
@@ -39,34 +59,53 @@ def catalog():
         runs = rdata.read_rda(package.extractfile('ebirdst/data/ebirdst_runs.rda'))['ebirdst_runs']
     by_name = {row.scientific_name: row for row in runs.itertuples()
                if row.species_code != 'yebsap-example' and row.status_version_year == 2023}
-    for bird in json.loads((ROOT / 'data/fieldmark.json').read_text()):
-        name = bird['latin']
-        row = by_name.get(ALIASES.get(name, name))
-        if row is None:
-            continue
+
+    def record(row):
         dates = {}
         for season, label in SEASONS.items():
             days = [getattr(row, season + suffix) for suffix in ('_start', '_end')]
             if all(math.isfinite(d) for d in days):
                 dates[label] = [(date(1970, 1, 1) + timedelta(days=int(d))).month for d in days]
-        yield bird['id'], dict(code=row.species_code, dates=dates, resident=bool(row.is_resident))
+        return dict(code=row.species_code, dates=dates, resident=bool(row.is_resident))
+
+    for bird in json.loads((ROOT / 'data/fieldmark.json').read_text()):
+        name = bird['latin']
+        if name in PAIR:
+            yield bird['id'], {'parts': [dict(record(by_name[n]), label=by_name[n].common_name)
+                                         for n in PAIR[name]]}
+            continue
+        row = by_name.get(BROADER.get(name, ALIASES.get(name, name)))
+        if row is None:
+            continue
+        entry = record(row)
+        if name in BROADER:
+            entry['broader'] = row.common_name
+        yield bird['id'], entry
 
 
 def request(endpoint, **params):
     # Never print a request URL. The official API authenticates via the query string.
     params['key'] = os.environ['EBIRDST_KEY']
-    try:
-        with urlopen(API + endpoint + '?' + urlencode(params), timeout=120) as response:
-            return response.read()
-    except (HTTPError, URLError, TimeoutError) as error:
-        raise SystemExit(f'eBird download failed ({getattr(error, "code", "network error")}). '
-                         'Check EBIRDST_KEY and rerun to resume.') from None
+    for attempt in range(4):
+        try:
+            with urlopen(API + endpoint + '?' + urlencode(params), timeout=120) as response:
+                return response.read()
+        except (URLError, HTTPException, TimeoutError, ConnectionError) as error:
+            status = getattr(error, 'code', 'network error')
+            if status in (400, 401, 403, 404) or attempt == 3:
+                raise RuntimeError(f'eBird download failed ({status})') from None
+            time.sleep(max(2 ** (attempt+1), 30 if status == 429 else 0))
 
 
-def download(code, path):
+def package(code):
+    return SOURCE / f'{code}_range_smooth_9km_2023.gpkg'
+
+
+def download(code):
+    path = package(code)
+    if path.exists():
+        return
     obj = f'2023/{code}/ranges/{path.name}'
-    if obj not in json.loads(request('/list-obj/2023/' + code)):
-        raise ValueError(f'{code}: expected range file missing from official manifest')
     data = request('/fetch', objKey=obj)
     if not data.startswith(b'SQLite format 3'):
         raise ValueError(f'{code}: invalid GeoPackage')
@@ -74,9 +113,47 @@ def download(code, path):
     path.with_suffix('.part').replace(path)
 
 
+def fetch_all(codes):
+    pending = [code for code in sorted(set(codes)) if not package(code).exists()]
+    print(len(pending), 'missing range files', flush=True)
+    if not pending:
+        return
+    # Confirm the release path once and test the key before starting the batch.
+    first = pending[0]
+    manifest = json.loads(request('/list-obj/2023/' + first))
+    if f'2023/{first}/ranges/{package(first).name}' not in manifest:
+        raise ValueError('Unexpected eBird manifest format or release')
+    download(first)
+    print('First file verified', first, package(first).stat().st_size, flush=True)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for i, _ in enumerate(pool.map(download, pending[1:]), 2):
+            if i % 50 == 0 or i == len(pending):
+                print(i, '/', len(pending), 'downloaded', flush=True)
+
+
+def records(entries):
+    return [r for e in entries.values() for r in e.get('parts', [e])]
+
+
 @cache
 def boundaries(name):
     return shapely.get_parts(shapely.from_wkb(read(SOURCE / (name + '.zip'), columns=[])[2]))
+
+
+def longitude_limits(shapes):
+    # Put the map seam in the widest unoccupied longitude gap. This keeps
+    # Alaska and the Aleutian Islands together even for trans-Pacific birds.
+    bounds = shapely.bounds(shapely.get_parts(shapes))
+    bounds = bounds[np.isfinite(bounds[:, 0])]
+    spans = bounds[bounds[:, 0].argsort()]
+    west, east = spans[0, 0], max(spans[:, 2])
+    if east - west > 180:
+        right = np.maximum.accumulate(spans[:, 2])
+        gaps = spans[1:, 0] - right[:-1]
+        if gaps.size and gaps.max() > 360 - (east - west):
+            i = gaps.argmax()
+            west, east = spans[i + 1, 0], right[i] + 360
+    return west, east
 
 
 def render(path, code, target):
@@ -86,53 +163,78 @@ def render(path, code, target):
             or set(fields['prediction_year']) != {2023}):
         raise ValueError(f'{code}: unexpected range data')
     shapes = shapely.from_wkb(wkb)
-    west, south, east, north = shapely.total_bounds(shapes)
+    west, east = longitude_limits(shapes)
+    _, south, _, north = shapely.total_bounds(shapes)
     # Equirectangular projection with true scale at the middle latitude.
-    width, height = 2400, 1680
     cx, cy = (east + west) / 2, (north + south) / 2
     ratio = max(.3, math.cos(math.radians(cy)))
-    sy = .91 * min(width / (max(east - west, 4) * ratio), height / max(north - south, 4))
+    width = 2400
+    span = max(east - west, 5) * ratio
+    height = round(width * max(.5, min(.85, max(north - south, 5) / span)))
+    sy = .91 * min(width / span, height / max(north - south, 5))
     sx = sy * ratio
-    extent = shapely.box(cx-width/2/sx, cy-height/2/sy, cx+width/2/sx, cy+height/2/sy)
+    # Limit the viewport to a single copy of the world.
+    if width / sx > 360:
+        width = round(360 * sx)
+    image = Image.new('RGB', (width, height), '#e3f0f2')
 
-    def points(line):
-        return [(width/2 + sx*(x-cx), height/2 - sy*(y-cy)) for x, y in line.coords]
+    def visible(parts):
+        bounds = shapely.bounds(parts)
+        for offset in (-360, 0, 360):
+            left, right = cx - offset - width/2/sx, cx - offset + width/2/sx
+            if left >= 180 or right <= -180:
+                continue
+            low, high = cy - height/2/sy, cy + height/2/sy
+            subset = parts[(bounds[:, 0] <= right) & (bounds[:, 2] >= left)
+                           & (bounds[:, 1] <= high) & (bounds[:, 3] >= low)]
+            # Simplify at subpixel scale and clip distant geometry before drawing.
+            clipped = shapely.clip_by_rect(subset, left-1, low-1, right+1, high+1)
+            simplified = shapely.simplify(clipped, .35/sy, preserve_topology=False)
+            for part in shapely.get_parts(simplified[~shapely.is_empty(simplified)]):
+                yield part, offset
+
+    def points(line, offset):
+        xy = shapely.get_coordinates(line)
+        xy[:, 0] = width/2 + sx*(xy[:, 0] + offset - cx)
+        xy[:, 1] = height/2 - sy*(xy[:, 1] - cy)
+        return xy.ravel().tolist()
 
     def paint(draw, polygons, fill, water):
-        for part in polygons:
-            draw.polygon(points(part.exterior), fill)
+        for part, offset in polygons:
+            draw.polygon(points(part.exterior, offset), fill)
             for hole in part.interiors:
-                draw.polygon(points(hole), water)
+                draw.polygon(points(hole, offset), water)
 
-    def visible(name):
-        parts = boundaries(name)
-        return parts[shapely.intersects(parts, extent)]
-
-    image = Image.new('RGB', (width, height), '#e3f0f2')
-    countries = visible('countries')
+    countries = list(visible(boundaries('countries')))
     paint(ImageDraw.Draw(image), countries, '#f8f6eb', '#e3f0f2')
-    lakes = visible('lakes')
+    lakes = list(visible(boundaries('lakes')))
     paint(ImageDraw.Draw(image), lakes, '#e3f0f2', '#f8f6eb')
     masks = {key: Image.new('1', image.size) for key in COLORS}
     for season, shape in zip(fields['season'], shapes):
         key = 'migration' if season.endswith('_migration') else season
         layer = Image.new('1', image.size)
-        paint(ImageDraw.Draw(layer), shapely.get_parts(shape), 1, 0)
+        paint(ImageDraw.Draw(layer), visible(shapely.get_parts(shape)), 1, 0)
         masks[key] = ImageChops.logical_or(masks[key], layer)
     # Migration only where seasonal occupancy doesn't take precedence.
     overlap = ImageChops.logical_and(masks['breeding'], masks['nonbreeding'])
     masks['resident'] = ImageChops.logical_or(masks['resident'], overlap)
+    if not any(mask.getbbox() for mask in masks.values()):
+        raise ValueError(f'{code}: empty range')
     for key in ('migration', 'nonbreeding', 'breeding', 'resident'):
         image.paste(COLORS[key], (0, 0, width, height), masks[key])
     draw = ImageDraw.Draw(image, 'RGBA')
-    for line in visible('states'):
-        draw.line(points(line), (44, 66, 65, 80), width=2)
-    for part in lakes:
-        draw.line(points(part.exterior), (44, 66, 65, 75), width=2)
-    for part in countries:
-        draw.line(points(part.exterior), (44, 66, 65, 110), width=2)
-    image.resize((1200, 840), Image.Resampling.LANCZOS).save(target, quality=90)
+    for line, offset in visible(boundaries('states')):
+        draw.line(points(line, offset), (44, 66, 65, 95), width=2)
+    for part, offset in lakes:
+        draw.line(points(part.exterior, offset), (44, 66, 65, 85), width=2)
+    for part, offset in countries:
+        draw.line(points(part.exterior, offset), (44, 66, 65, 145), width=3)
+    image.resize((width//2, height//2), Image.Resampling.LANCZOS).save(target, quality=90)
     return bool(masks['resident'].getbbox())
+
+
+def build_one(code):
+    return render(package(code), code, OUT / 'ranges' / (code + '.webp'))
 
 
 def main():
@@ -143,17 +245,14 @@ def main():
         parser.error('Set EBIRDST_KEY privately to download from eBird.')
     (OUT / 'ranges').mkdir(parents=True, exist_ok=True)
     entries = dict(catalog())
-    for entry in entries.values():
-        code = entry['code']
-        path = SOURCE / f'{code}_range_smooth_9km_2023.gpkg'
-        if args.download and not path.exists():
-            print('Downloading', code, flush=True)
-            download(code, path)
-        if path.exists():
-            entry['resident'] = render(path, code, OUT / 'ranges' / (code + '.webp'))
-            entry['map'] = True
+    if args.download:
+        fetch_all(r['code'] for r in records(entries))
+    available = [e for e in records(entries) if package(e['code']).exists()]
+    with ProcessPoolExecutor(max_workers=3) as pool:
+        for entry, resident in zip(available, pool.map(build_one, [e['code'] for e in available])):
+            entry.update(resident=resident, map=True)
     (OUT / 'ranges.json').write_text(json.dumps(entries, separators=(',', ':')) + '\n')
-    print(len(entries), 'matches,', sum('map' in item for item in entries.values()), 'maps')
+    print(len(entries), 'matches,', sum('map' in item for item in records(entries)), 'maps')
 
 
 if __name__ == '__main__':

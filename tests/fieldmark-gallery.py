@@ -39,6 +39,8 @@ def exercise(browser, url, width):
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     loc('[data-act=distribution]').tap()
     loc('.rangeSource').wait_for()
+    page.wait_for_function("document.querySelector('.rangeMap')?.naturalWidth > 0")
+    assert loc('.rangeMap').get_attribute('src') == 'ranges/westan.webp'
     assert loc('.breeding span').inner_text() == 'Jun–Jul'
     assert loc('.migration span').inner_text() == 'Apr–Jun · Jul–Nov'
     assert loc('.nonbreeding span').inner_text() == 'Nov–Apr'
@@ -101,6 +103,22 @@ def exercise(browser, url, width):
     loc('[data-act=collapse]').tap()
     swipe(False)
     assert loc('[data-act=flight]').get_attribute('aria-pressed')=='true'
+    # Distinguish older grouped eBird taxa, two-species profiles and gaps.
+    for taxon, codes in [(236942, ['greegr']), (117008, ['arcwar1', 'arcwar2'])]:
+        page.goto(url+f'#bird/{taxon}', wait_until='domcontentloaded')
+        loc('[data-act=distribution]').tap()
+        loc('.rangeSource').first.wait_for()
+        assert loc('.rangeMap').evaluate_all("imgs=>imgs.map(i=>i.getAttribute('src'))") == [
+            f'ranges/{code}.webp' for code in codes]
+        if taxon == 236942:
+            assert 'Great Egret' in loc('.rangeScope').inner_text()
+        else:
+            assert loc('.rangeInfo h3').all_text_contents() == ['Arctic Warbler', 'Kamchatka Leaf Warbler']
+    missing = page.evaluate("birds.find(b=>b.name==='Smew').id")
+    page.goto(url+f'#bird/{missing}', wait_until='domcontentloaded')
+    loc('[data-act=distribution]').tap()
+    page.get_by_text('No seasonal range map available', exact=False).wait_for()
+    assert not loc('.rangeMap').count()
     assert not errors, errors
     page.close()
     print('PASS', width, 'gallery tabs, touch swipe in both directions, keyboard, month highlighting and photos')
