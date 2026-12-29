@@ -13,12 +13,15 @@ function clueRank(level){
  return `<span class="rank l${level}"><i></i><i></i><i></i>${confidence[level]}</span>`;
 }
 const percentFormat=new Intl.NumberFormat('en-US',{minimumSignificantDigits:2,maximumSignificantDigits:2});
-function frequencyPill({percent,place,period}){
- const band=nearby.band(percent);
+function formatFrequency(percent){
  let value=percentFormat.format(percent);
  // Keep rounding from suggesting that a lower-band estimate reached the cutoff.
  if(percent<.01)value='<0.01';
  else if(percent<1&&value==='1.0'||percent<5&&value==='5.0')value='<'+value;
+ return value;
+}
+function frequencyPill({percent,place,period}){
+ const band=nearby.band(percent),value=formatFrequency(percent);
  const label=esc(`${value}% of local checklists · BirdNET estimate · ${place} · ${period} · Location settings`);
  return `<button class="localRate" data-act="settings" data-band="${band}" title="${label}" aria-label="${label}"><span class="percent">${esc(value)}%</span></button>`;
 }

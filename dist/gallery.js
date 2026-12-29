@@ -79,8 +79,9 @@ function prepareGalleryImages(root){
 function mountGallery(b){
  const month=nearby.month||new Date().getMonth()+1;
  const items=galleryItems(b,month);
- const labels={art:'Plumages',flight:'In flight',photos:'Photos'};
- const groups=[...new Set(items.map(item=>item.category))];
+ const labels={art:'Plumages',flight:'In flight',photos:'Photos',distribution:'Distribution'};
+ const year=nearby.annualFrequency(b);
+ const groups=[...new Set(items.map(item=>item.category)),'distribution'];
  const media=$('.media');
  media.innerHTML=`<div class="modes" role="group" aria-label="Views">${groups.map(g=>`<button data-act="${g}">${labels[g]}</button>`).join('')}</div>
  <div id="viewer"></div>
@@ -96,6 +97,7 @@ function mountGallery(b){
  function select(group){
   current=group;
   for(const tab of modes.children)tab.setAttribute('aria-pressed',String(tab.dataset.act===group));
+  if(group==='distribution')return showDistribution(viewer,b,year);
   const first=items.findIndex(item=>item.category===group);
   viewer.innerHTML=items.map((item,i)=>item.category===group?
    `<button class="tile" data-act="expand" data-index="${i}">${galleryImage(b,item,i===first)}
@@ -143,6 +145,7 @@ function mountGallery(b){
  };
  zoom.oncancel=e=>{e.preventDefault();collapse()};
  media.onkeydown=e=>{
+  if(e.target.matches('input'))return;
   if(!['ArrowLeft','ArrowRight'].includes(e.key)||e.metaKey||e.ctrlKey||e.altKey)return;
   e.preventDefault();
   const delta=e.key==='ArrowRight'?1:-1;
@@ -153,7 +156,7 @@ function mountGallery(b){
   }else if(e.target.matches('.tile'))expand(Number(e.target.dataset.index)+delta);
  };
  let start;
- viewer.ontouchstart=e=>{start=e.touches.length===1?e.touches[0]:null};
+ viewer.ontouchstart=e=>{start=!e.target.closest('.yearPlot')&&e.touches.length===1?e.touches[0]:null};
  viewer.ontouchcancel=()=>{start=null};
  viewer.ontouchend=e=>{
   if(!start||e.touches.length)return;

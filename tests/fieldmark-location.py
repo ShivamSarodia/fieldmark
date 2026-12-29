@@ -87,6 +87,17 @@ def exercise(browser, url):
     assert not loc('[href="#bird/3950"]').count()
     loc('[href="#bird/3954"]').tap()
     assert loc('.tile strong').first.inner_text() == 'Nonbreeding adult'
+    # One new worker starts on detail, before opening Distribution.
+    page.wait_for_function("localStorage.getItem('fieldmark.scores.4.1.f0a2d36e.annual') !== null")
+    assert len(workers) == 2
+    loc('[data-act=distribution]').tap()
+    loc('.yearReading').wait_for()
+    assert loc('.yearBars i').count() == 48
+    assert loc('.yearReading span').inner_text() == 'Dec 22–31'
+    assert loc('.yearReading strong').inner_text() == loc('.percent').inner_text()
+    loc('.yearPlot input').press('ArrowLeft')
+    assert loc('.yearReading span').inner_text() == 'Dec 15–21'
+    loc('[data-act=art]').tap()
     assert '94114' in loc('.scientific .localRate').get_attribute('aria-label')
     assert not loc('.profile .localRate').count()
     assert 0 < float(loc('.percent').inner_text().rstrip('%')) <= 100
@@ -119,7 +130,7 @@ def exercise(browser, url):
     loc('#placeDate').fill('2026-02-07')
     loc('#usePlace button').tap()
     ready()
-    assert len(workers) == 3
+    assert len(workers) == 2  # Both date changes came from the annual cache.
     settings()
     loc("#useDevice").tap()
     loc("#settings").wait_for(state="hidden")
@@ -131,12 +142,12 @@ def exercise(browser, url):
         ctx.set_geolocation({"latitude": lat, "longitude": -122.43})
         page.reload(wait_until="domcontentloaded")
         ready()
-        assert len(workers) == n + 2
+        assert len(workers) == n + 1
     page.clock.set_fixed_time(datetime(2026, 2, 8, 15, tzinfo=timezone.utc))
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     page.wait_for_function("document.querySelector('#locationButton').title.includes('8–14')")
     ready()
-    assert len(workers) == 5 and len(downloads) == 1
+    assert len(workers) == 3 and len(downloads) == 1
     red=loc('.sample .sizeBadge[data-rate="red"]').first
     thumbnail_colors=colors(red)
     loc('.sample:has(.sizeBadge[data-rate=red])').first.tap()

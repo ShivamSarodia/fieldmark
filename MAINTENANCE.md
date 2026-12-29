@@ -68,3 +68,27 @@ node tests/geomodel.cjs
 ```
 
 If the packed model changes, update its digest in `dist/geo/worker.js`, the worker URL and score cache version in `nearby.js`, and the script version in `index.html`. Verify browser behavior with Python Playwright and Chromium. Serve the site from `dist/` and run `python tests/fieldmark-location.py http://localhost:8088/` with the appropriate port, or supply the deployed HTTPS URL.
+
+## Distribution
+
+Opening a bird with local scores starts one background job for the other 47 BirdNET periods. The worker returns all species in stable checklist order. The browser stores one year's scores for one location under the model's score key plus `.annual`. It reuses the same nine-mile radius as the single-period cache. All California cancels the job and clears both caches. Bump the score cache version if the checklist order changes.
+
+The Distribution tab loads `dist/ranges.json` on demand. The index uses the 2023 release of [eBird Status and Trends](https://ebird.github.io/ebirdst/reference/ebirdst_runs.html), with separate pre- and post-breeding dates. Unmatched species have no map or dates. An entry without a local map links to the official eBird range page. The 623 matches include three reviewed genus or spelling changes. Do not infer range or breeding status from a local frequency or plumage.
+
+### Stage range files
+
+Use the [Status and Trends API](https://ebird.github.io/ebirdst/articles/api.html) under the project's written authorization. Keep the personal [access key](https://ebird.org/st/request) in the private environment variable `EBIRDST_KEY`. Keep source GeoPackages in the ignored build directory. Only publish rendered maps covered by that authorization.
+
+```sh
+python -m pip install rdata==1.1.0 shapely pyogrio Pillow
+mkdir -p build/ranges
+curl -fsSL https://cran.r-project.org/src/contrib/ebirdst_4.2023.0.tar.gz -o build/ranges/ebirdst.tar.gz
+curl -fsSL https://naturalearth.s3.amazonaws.com/50m_cultural/ne_50m_admin_0_countries.zip -o build/ranges/countries.zip
+curl -fsSL https://naturalearth.s3.amazonaws.com/50m_cultural/ne_50m_admin_1_states_provinces_lines.zip -o build/ranges/states.zip
+curl -fsSL https://naturalearth.s3.amazonaws.com/50m_physical/ne_50m_lakes.zip -o build/ranges/lakes.zip
+python scripts/build-ranges.py --download
+```
+
+The importer lists files for each matched species and downloads its smoothed 9 km range GeoPackage. Reruns skip existing files. Omit `--download` to use only local files and rebuild the seasonal index. Season dates are published at the species level. The map places breeding and non-breeding above migration, and colors their overlap as year-round. The Michigan-only eBird sample is unsuitable for a full species map.
+
+Review the staged coverage and geography, including ranges crossing the antimeridian. Copy the reviewed WebP files from `build/generated/ranges/` to `dist/ranges/` and `build/generated/ranges.json` to `dist/ranges.json` together. Update the index URL version in `dist/distribution.js` and its script version in `dist/index.html`. Keep the citation in `dist/licenses.html` aligned with the data release.

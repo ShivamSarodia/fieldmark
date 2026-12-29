@@ -104,12 +104,25 @@ function predict({weights:w},lat,lon,week){
   return 1/(1+Math.exp(-Math.max(w.floor_logit[i],Math.min(w.cap_logit[i],adjusted))));
  });
 }
-self.onmessage=async ({data:{lat,lon,week}})=>{
+function scoreWeek(model,lat,lon,week){
+ const outputs=predict(model,lat,lon,week),scores={};
+ // Fieldmark groups Arctic and Kamchatka Leaf Warblers in one entry.
+ model.ids.forEach((id,i)=>{scores[id]=Math.max(scores[id]||0,outputs[i])});
+ return scores;
+}
+self.onmessage=async ({data:{lat,lon,week,annualIds,current}})=>{
  try{
   const model=unpack(await loadModel());
-  const outputs=predict(model,lat,lon,week),scores={};
-  // Fieldmark groups Arctic and Kamchatka Leaf Warblers in one entry.
-  model.ids.forEach((id,i)=>{scores[id]=Math.max(scores[id]||0,outputs[i])});
-  self.postMessage({scores});
+  if(!annualIds){
+   self.postMessage({scores:scoreWeek(model,lat,lon,week)});
+   return;
+  }
+  // Each inference produces all species. Reuse the period already on screen.
+  const year=new Float32Array(annualIds.length*48);
+  for(let i=0;i<48;i++){
+   const scores=i+1===week?current:scoreWeek(model,lat,lon,i+1);
+   annualIds.forEach((id,j)=>{year[j*48+i]=scores[id]});
+  }
+  self.postMessage({year},[year.buffer]);
  }catch(error){self.postMessage({error:error.message})}
 };

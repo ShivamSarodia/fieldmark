@@ -385,3 +385,34 @@ html:has(#pair[open]){overflow:hidden}
 .askPair .icon{width:24px;height:24px}
 @media(hover:hover){.pairActions button:hover,.taxon:hover,.profile .other:hover{background:#f0f6ed}}
 @media(max-width:360px){.profile{padding:0 15px}.profile .score{gap:8px;padding:11px 9px}.profile .other{gap:9px}.profile h2{font-size:21px}.profile .rank{font-size:10px}}
+
+/* Distribution */
+@container(max-width:400px){
+ .modes button{font-size:clamp(.75rem,3.75cqw,.92rem);padding:0 3px;white-space:nowrap}
+}
+.distribution{grid-column:1/-1;min-width:0;padding:2px 5px;color:var(--muted);font-size:.9rem}
+.rangeMap{display:block;width:100%;border-radius:12px;margin-bottom:16px}
+.rangeLegend{display:grid;gap:7px}
+.rangeLegend>div{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.rangeLegend strong{font-weight:600;color:var(--ink);display:flex;align-items:center;gap:9px}
+.rangeLegend strong:before{content:"";width:13px;height:13px;border-radius:4px;background:var(--swatch)}
+.resident{--swatch:#926db6}.breeding{--swatch:#e17b42}.migration{--swatch:#deaf37}.nonbreeding{--swatch:#488ac1}
+.rangeLegend span{margin-left:auto;font-size:.85rem}
+.rangeSource{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;font-size:.82rem}
+.rangeSource .icon{width:17px;height:17px;vertical-align:middle;margin-right:3px}
+.rangeSource a{color:var(--green);text-underline-offset:3px}
+.yearChart{border-top:1px solid var(--line);margin-top:20px;padding-top:17px}
+.yearChart h2{font:600 1.25rem/1.3 var(--serif);color:var(--ink);margin:0}
+.yearChart button{font-size:.88rem;color:var(--green);gap:3px;margin:3px 0 12px}
+.yearChart .icon{width:16px;height:16px}
+.yearReading{display:flex;gap:10px;align-items:baseline;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+.yearReading strong{color:var(--green);font-size:1.14rem}
+.yearPlot{position:relative;margin:9px 0;touch-action:pan-y}
+.yearBars{display:flex;align-items:end;height:clamp(92px,28cqw,150px);border-bottom:1px solid #b1c2ba;background:repeating-linear-gradient(#edf1ed 0 1px,transparent 1px 25%)}
+.yearBars i{flex:1;margin:0 .16%;background:#79ac96;border-radius:2px 2px 0 0;min-height:1px}
+.yearBars i.selected{background:var(--green);position:relative}
+.yearBars i.selected:after{content:"";position:absolute;top:0;left:50%;transform:translate(-50%,-50%);background:var(--green);width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1.5px white}
+.yearMonths{display:grid;grid-template-columns:repeat(12,1fr);text-align:center;font-size:clamp(10px,3cqw,13px);margin-top:5px}
+.yearPlot input{position:absolute;inset:0;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.yearPlot:focus-within{outline:2px solid #c77738;outline-offset:3px}
+.yearChart small{font-size:.8rem}

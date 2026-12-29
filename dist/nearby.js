@@ -2,6 +2,7 @@
 // BirdNET v4.1 scores rank seasonal encounter rates. They are not sighting probabilities.
 const nearby=(()=>{
  const settingsKey='fieldmark.location.v1',cacheKey='fieldmark.scores.4.1.f0a2d36e';
+ const annualKey=cacheKey+'.annual',workerURL='geo/worker.js?v=f0a2d36e-2';
  const miles=9,checkEvery=5*60*1000;
  const get=s=>document.querySelector(s);
  const button=get('#locationButton');
@@ -26,7 +27,7 @@ const nearby=(()=>{
   const month=date.getMonth(),part=Math.min(3,Math.floor((date.getDate()-1)/7));
   const week=month*4+part+1;
   const last=part===3?new Date(date.getFullYear(),month+1,0).getDate():7*(part+1);
-  return {month:month+1,week,key:date.getFullYear()+'-'+week,
+  return {year:date.getFullYear(),month:month+1,week,key:date.getFullYear()+'-'+week,
    label:date.toLocaleString('en-US',{month:'long'})+' '+(part*7+1)+'–'+last};
  }
  function distance(a,b){
@@ -52,6 +53,69 @@ const nearby=(()=>{
  function frequency(id){
   if(!scores)return null;
   return {percent:percentForScore(scores[id]),place:choice.zip||locationLabel(),period:period().label};
+ }
+ // Only an open bird detail requests a year. Share the in-flight job across
+ // profiles, and keep one compact, model-versioned location in browser storage.
+ let anchor=null,annual=null;
+ function stopAnnual(){
+  annual?.cancel?.();
+  annual=null;
+ }
+ function yearAt(here){
+  if(annual&&distance(annual,here)<miles)return annual;
+  stopAnnual();
+  const saved=read(annualKey);
+  if(validPoint(saved)&&distance(saved,here)<miles&&typeof saved.data==='string'){
+   try{
+    const values=new Float32Array(Uint8Array.from(atob(saved.data),c=>c.charCodeAt(0)).buffer);
+    if(values.length===birds.length*48&&values.every(x=>x>=0&&x<=1)){
+     annual={lat:saved.lat,lon:saved.lon,values};
+     return annual;
+    }
+   }catch{/* Ignore incomplete storage. */}
+  }
+  return null;
+ }
+ function requestYear(){
+  const {lat,lon}=anchor;
+  const hit=yearAt(point);
+  if(hit)return hit.ready||Promise.resolve(hit.values);
+  const job=annual={lat,lon};
+  job.ready=new Promise(resolve=>{
+   let task;
+   const finish=values=>{
+    clearTimeout(timer);
+    task?.terminate();
+    if(annual===job){
+     if(values){
+      job.values=values;
+      job.cancel=null;
+      // Encode the Float32 bytes in chunks small enough for mobile browsers.
+      const bytes=new Uint8Array(values.buffer);
+      let binary='';
+      for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+      write(annualKey,{lat,lon,data:btoa(binary)});
+     }else annual=null;
+    }
+    resolve(values);
+   };
+   job.cancel=()=>finish(null);
+   const timer=setTimeout(job.cancel,90000);
+   try{
+    task=new Worker(workerURL,{name:'fieldmark-annual'});
+    task.onerror=job.cancel;
+    task.onmessage=({data:{year}})=>finish(year?.length===birds.length*48&&year.every(x=>x>=0&&x<=1)?year:null);
+    task.postMessage({lat,lon,week:period().week,current:scores,annualIds:birds.map(b=>b.id)});
+   }catch{job.cancel()}
+  });
+  return job.ready;
+ }
+ function annualFrequency(bird){
+  if(!scores||!anchor)return null;
+  const {week,year}=period(),place=locationLabel();
+  return requestYear().then(values=>values&&{
+   place,week,year,percent:Array.from(values.subarray(bird.i*48,bird.i*48+48),percentForScore)
+  });
  }
  function paint(next){
   const previous=scores;
@@ -100,7 +164,9 @@ const nearby=(()=>{
  }
  function disable(){
   cancel();
-  choice=point=null;
+  stopAnnual();
+  write(annualKey,null);
+  choice=point=anchor=null;
   historyCache=[];
   write(settingsKey,null);
   write(cacheKey,null);
@@ -121,7 +187,7 @@ const nearby=(()=>{
  }
  function runModel(point,week){
   return new Promise((resolve,reject)=>{
-   worker=new Worker('geo/worker.js?v=f0a2d36e');
+   worker=new Worker(workerURL);
    const fail=()=>reject(Error('Couldn’t load BirdNET. Check your connection and try again.'));
    timeout=setTimeout(fail,90000);
    worker.onerror=fail;
@@ -144,7 +210,11 @@ const nearby=(()=>{
    // Compare with the inference anchor, never the last GPS fix. Small steps accumulate.
    historyCache=historyCache.filter(p=>validPoint(p)&&validScores(p.scores));
    const hit=historyCache.find(p=>p.period===current.key&&distance(p,here)<miles);
-   if(hit)result=hit.scores;
+   const cachedYear=yearAt(here);
+   if(cachedYear?.values){
+    if(anchor?.lat===cachedYear.lat&&anchor.lon===cachedYear.lon&&current.key===lastPeriod&&scores)result=scores;
+    else result=Object.fromEntries(birds.map(b=>[b.id,cachedYear.values[b.i*48+current.week-1]]));
+   }else if(hit)result=hit.scores;
    else{
     update('Loading BirdNET and estimating local birds…');
     result=await runModel(here,current.week);
@@ -156,6 +226,7 @@ const nearby=(()=>{
    // Commit the setting only once we have usable results.
    choice=next;
    point=here;
+   anchor=cachedYear?.values?cachedYear:hit||here;
    if(manual)write(settingsKey,choice);
   }catch(err){
    if(request!==serial)return;
@@ -220,7 +291,8 @@ const nearby=(()=>{
    choice=preference();
    historyCache=cached();
    cancel();
-   point=null;
+   stopAnnual();
+   point=anchor=null;
    paint(null);
    if(!get('#settings').hidden)openSettings();
    if(choice)refresh();
@@ -230,7 +302,7 @@ const nearby=(()=>{
   changed=onChange;
   setInterval(check,60000);
  }
- return {start,openSettings,leaveSettings,includes,rate,description,frequency,band,
+ return {start,openSettings,leaveSettings,includes,rate,description,frequency,annualFrequency,band,
   get activeLocation(){return choice&&scores?locationLabel():''},
   get month(){return month},get unavailable(){return !!choice&&!scores},get busy(){return busy}};
 })();

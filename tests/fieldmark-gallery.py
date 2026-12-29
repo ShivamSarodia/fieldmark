@@ -37,6 +37,16 @@ def exercise(browser, url, width):
     assert loc('.tile .season[data-match=true]').evaluate('el=>getComputedStyle(el).backgroundColor')=='rgb(227, 242, 230)'
     assert 'unknown' not in loc('#viewer').inner_text().lower()
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    loc('[data-act=distribution]').tap()
+    loc('.rangeSource').wait_for()
+    assert loc('.breeding span').inner_text() == 'Jun–Jul'
+    assert loc('.migration span').inner_text() == 'Apr–Jun · Jul–Nov'
+    assert loc('.nonbreeding span').inner_text() == 'Nov–Apr'
+    assert not loc('.yearChart').count()
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    loc('[data-act=distribution]').press('ArrowLeft')
+    assert loc('[data-act=photos]').get_attribute('aria-pressed') == 'true'
+    loc('[data-act=art]').tap()
     loc('.tile').first.tap()
     at(0)
     assert loc('.months [aria-current=true]').inner_text() == 'Jun'
