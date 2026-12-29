@@ -167,8 +167,8 @@ def exercise(browser, url):
     palette = {}
     for pct, expected, color in [
         (0.0251, '0.025%', 'rgb(255, 217, 214)'), (0.99, '0.99%', 'rgb(255, 217, 214)'),
-        (0.999, '<1.0%', 'rgb(255, 217, 214)'), (1, '1.0%', 'rgb(255, 223, 104)'),
-        (4.9, '4.9%', 'rgb(255, 223, 104)'), (4.999, '<5.0%', 'rgb(255, 223, 104)'),
+        (0.999, '<1.0%', 'rgb(255, 217, 214)'), (1, '1.0%', 'rgb(250, 241, 205)'),
+        (4.9, '4.9%', 'rgb(250, 241, 205)'), (4.999, '<5.0%', 'rgb(250, 241, 205)'),
         (5, '5.0%', 'rgb(227, 242, 230)'), (28.86, '29%', 'rgb(227, 242, 230)')]:
         page.evaluate("""percent=>document.querySelector('.scientific').innerHTML=
             '<span class="latin">Recurvirostra americana</span>'+frequencyPill({percent,place:'94114',period:'Feb 8–14'})""",pct)

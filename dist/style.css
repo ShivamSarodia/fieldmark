@@ -181,7 +181,7 @@ footer.wrap{flex-wrap:wrap;gap:12px;border-top:1px solid var(--line);padding:15p
 .scientific .sizeBadge{position:static;background:#edf2eb;color:#304d43;box-shadow:none;letter-spacing:normal}
 .scientific .percent{min-width:44px}
 .localRate[data-band=green] .percent,.sizeBadge[data-rate=green],.key[data-rate=green]{color:#195740;background:#e3f2e6}
-.localRate[data-band=yellow] .percent,.sizeBadge[data-rate=yellow],.key[data-rate=yellow]{color:#5a4100;background:#ffdf68}
+.localRate[data-band=yellow] .percent,.sizeBadge[data-rate=yellow],.key[data-rate=yellow]{color:#70591d;background:#faf1cd}
 .localRate[data-band=red] .percent,.sizeBadge[data-rate=red],.key[data-rate=red]{color:#92231e;background:#ffd9d6}
 .spread{max-width:1200px;margin:auto}
 .media{background:white;min-width:0;container-type:inline-size}
