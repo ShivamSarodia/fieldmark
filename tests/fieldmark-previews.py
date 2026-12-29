@@ -158,8 +158,8 @@ def exercise(browser, url):
     # Use June so the breeding male is first regardless of the test date.
     slow.clock.set_fixed_time('2026-06-15T12:00:00')
     pending = []
-    slow.route('**/guide/**', lambda route: route.abort())
-    slow.route('**/guide/1505663.webp', lambda route: pending.append(route))
+    slow.route(url+'guide/**', lambda route: route.abort())
+    slow.route(url+'guide/1505663.webp', lambda route: pending.append(route))
     slow.goto(url+'#bird/1505663', wait_until='domcontentloaded')
     slow.wait_for_function("document.querySelector('#viewer img')?.style.backgroundImage.includes('thumbs/320/guide/1505663.webp')")
     pending.pop().continue_()
