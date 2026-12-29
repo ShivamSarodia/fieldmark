@@ -16,6 +16,8 @@ def exercise(browser, url, width):
     page.goto(url+'#favorites', wait_until='domcontentloaded')
     loc = page.locator
     loc('.favorites').wait_for()
+    assert loc('#levelTitle').inner_text() == 'Shortlist'
+    assert loc('.empty svg path').evaluate("p=>p.getAttribute('d')===paths.bookmark && !!paths.bookmark")
     assert loc('#askFavorites').is_disabled()
     assert loc('#askFavorites svg path').evaluate("p=>p.getAttribute('d')===paths.sparkle && !!paths.sparkle")
     client = page.context.new_cdp_session(page)

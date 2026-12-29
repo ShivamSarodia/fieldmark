@@ -9,7 +9,7 @@ const paths={
  map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16',
  check:'M5 12l5 5L20 7',
  pin:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
- star:'M12 2.5l3 6.1 6.7 1-4.85 4.72L18 21l-6-3.16L6 21l1.15-6.68L2.3 9.6l6.7-1z',
+ bookmark:'M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z',
  search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5',
  left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',
  close:'M6 6l12 12M18 6 6 18',
@@ -101,7 +101,7 @@ for(const b of sorted){
  }
 }
 function storageWarning(){
- $('#storageWarning').textContent='Favorites can only be kept in this tab for now.';
+ $('#storageWarning').textContent='Your shortlist is only available in this tab for now.';
 }
 function readFavorites(){
  try{
@@ -114,13 +114,13 @@ let favorites=readFavorites();
 const inFavorites=()=>location.hash==='#favorites';
 function star(key){
  const title=esc(entries.get(key).title);
- return `<button class="star" data-act="favorite" data-key="${esc(key)}" aria-label="Favorite ${title}" aria-pressed="${favorites.has(key)}" title="${favorites.has(key)?'Remove from':'Add to'} favorites">${icon('star')}</button>`;
+ return `<button class="star" data-act="favorite" data-key="${esc(key)}" aria-label="Shortlist ${title}" aria-pressed="${favorites.has(key)}" title="${favorites.has(key)?'Remove from':'Add to'} shortlist">${icon('bookmark')}</button>`;
 }
 function syncStars(){
  for(const button of all('.star')){
   const saved=favorites.has(button.dataset.key);
   button.setAttribute('aria-pressed',String(saved));
-  button.title=(saved?'Remove from':'Add to')+' favorites';
+  button.title=(saved?'Remove from':'Add to')+' shortlist';
  }
 }
 function saveFavorites(){
@@ -141,7 +141,7 @@ window.addEventListener('storage',event=>{
 function favoriteRow(key,bird){
  const {rank,title,common}=entries.get(key);
  const label=common?`<span class="speciesName">${esc(title)}</span><span class="common">${esc(common)}</span>`:name(bird);
- return `<article class="card"><a class="cardMain" draggable="false" href="${esc(key)}" data-act="branch">${cover(bird)}<span class="cardText">${label}</span><span class="rank">${rank}</span></a><button class="remove" data-act="removeFavorite" data-key="${esc(key)}" aria-label="Remove ${esc(title)} from favorites">${icon('trash')}</button></article>`;
+ return `<article class="card"><a class="cardMain" draggable="false" href="${esc(key)}" data-act="branch">${cover(bird)}<span class="cardText">${label}</span><span class="rank">${rank}</span></a><button class="remove" data-act="removeFavorite" data-key="${esc(key)}" aria-label="Remove ${esc(title)} from shortlist">${icon('trash')}</button></article>`;
 }
 let removed,undoTimer;
 function dismissRemoval(){
@@ -214,13 +214,13 @@ function renderFavorites(){
   }
  }
  const keys=[...favorites].filter(k=>visible.has(k));
- document.title='Favorites · Fieldmark';
+ document.title='Shortlist · Fieldmark';
  $('#total').textContent=keys.length;
  $('#askFavorites').disabled=!favorites.size||(nearby.unavailable&&nearby.busy);
  collection.className='list favorites';
  if(keys.length)return previews.list(collection,keys.reverse(),k=>favoriteRow(k,visible.get(k)));
- collection.innerHTML=favorites.size?filteredEmpty('No favorites for this place and date'):
-  `<div class="empty">${icon('star')}<h2>No favorites yet</h2><p>Tap the star beside an order, family, or species to save it here.</p></div>`;
+ collection.innerHTML=favorites.size?filteredEmpty('No shortlisted birds for this place and date'):
+  `<div class="empty">${icon('bookmark')}<h2>Your shortlist is empty</h2><p>Tap the bookmark beside an order, family, or species to save it here.</p></div>`;
 }
 function sampleLink(b,j,showNames){
  return `<a class="sample" href="#bird/${b.id}" data-act="detail" data-i="${b.i}" data-index="${j}" style="--column:${j+1}" aria-label="${esc(b.name)}" tabindex="${j?-1:0}">${cover(b)}${showNames?`<span class="sampleName">${esc(b.name)}</span>`:''}</a>`;
@@ -254,7 +254,7 @@ function closeSearch(){
 }
 function renderHeading({order,family,genus}){
  const saved=inFavorites();
- const title=saved?'Favorites':sample?'Sibley':genus||family||order||'Aves';
+ const title=saved?'Shortlist':sample?'Sibley':genus||family||order||'Aves';
  const key=family?'#family/'+family:order?'#order/'+order:'';
  const rank=genus?'Genus':family?'Family':order?'Order':'Class';
  const common=genus?genusNames[genus]:family==='Vireonidae'?'Vireos':key?entries.get(key).common:'Birds';

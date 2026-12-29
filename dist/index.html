@@ -22,7 +22,7 @@
 <script defer src="gallery.js?v=5"></script>
 <script defer src="field-notes.js?v=3"></script>
 <script defer src="profile.js?v=6"></script>
-<script defer src="app.js?v=39"></script>
+<script defer src="app.js?v=40"></script>
 </head>
 <body>
 <header>
@@ -34,8 +34,8 @@
    <div class="subtitle"><span id="levelName"></span><span class="counts"><span id="levelRank"></span><span id="total" aria-live="polite"></span></span></div>
   </div>
   <button id="searchButton" aria-label="Search" title="Search" data-act="search" aria-controls="searchRow" aria-expanded="false"><i data-icon="search"></i></button>
-  <a id="favoritesLink" href="#favorites" data-act="branch" aria-label="Favorites" title="Favorites"><i data-icon="star"></i></a>
-  <button id="askFavorites" data-act="askFavorites" title="Ask ChatGPT about all favorites" aria-label="Ask ChatGPT about all favorites" hidden><i data-icon="sparkle"></i></button>
+  <a id="favoritesLink" href="#favorites" data-act="branch" aria-label="Shortlist" title="Shortlist"><i data-icon="bookmark"></i></a>
+  <button id="askFavorites" data-act="askFavorites" title="Ask ChatGPT about your shortlist" aria-label="Ask ChatGPT about your shortlist" hidden><i data-icon="sparkle"></i></button>
   <button id="locationButton" class="locationButton" data-act="settings" aria-label="Settings"><i data-icon="settings"></i><span>Settings</span></button>
  </div>
  <div id="searchRow" class="wrap" role="search" hidden>
@@ -83,10 +83,10 @@
   <div><span class="key" data-rate="red">Red</span>Below 1%</div>
   <div><span class="key" data-rate="yellow">Yellow</span>1% to under 5%</div>
   <div><span class="key" data-rate="green">Green</span>5% or more</div>
-  <p>Birds below 0.01% are hidden, including in Favorites. Saved birds stay saved.</p>
+  <p>Birds below 0.01% are hidden, including in your shortlist. Saved birds stay saved.</p>
   <p>BirdNET estimates vary by place and week. Time of day doesn’t affect the estimate. Illustrations follow the month when seasonal data is available.</p>
  </div>
- <p class="privacy">Estimates run on this device. The first local search downloads a 9.5 MB model. Tapping the sparkle in Favorites shares all saved items and your active location with ChatGPT.</p>
+ <p class="privacy">Estimates run on this device. The first local search downloads a 9.5 MB model. Tapping the sparkle in your shortlist shares all saved items and your active location with ChatGPT.</p>
 </main>
 </body>
 </html>
