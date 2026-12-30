@@ -19,7 +19,6 @@ import numpy as np
 import rdata
 import shapely
 from pyogrio.raw import read
-from PIL import Image, ImageChops, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'build/ranges'
@@ -176,7 +175,11 @@ def render(path, code, target):
     # Limit the viewport to a single copy of the world.
     if width / sx > 360:
         width = round(360 * sx)
-    image = Image.new('RGB', (width, height), '#e3f0f2')
+    # Integer SVG coordinates keep rounding below a pixel at 5x zoom.
+    unit = 5
+    svg = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width*unit} {height*unit}" '
+           f'width="{width//2}" height="{height//2}" fill-rule="evenodd" clip-rule="evenodd">',
+           '<rect width="100%" height="100%" fill="#e3f0f2"/>']
 
     def visible(parts):
         bounds = shapely.bounds(parts)
@@ -189,52 +192,68 @@ def render(path, code, target):
                            & (bounds[:, 1] <= high) & (bounds[:, 3] >= low)]
             # Simplify at subpixel scale and clip distant geometry before drawing.
             clipped = shapely.clip_by_rect(subset, left-1, low-1, right+1, high+1)
-            simplified = shapely.simplify(clipped, .35/sy, preserve_topology=False)
+            simplified = shapely.simplify(clipped, .28/sy, preserve_topology=False)
             for part in shapely.get_parts(simplified[~shapely.is_empty(simplified)]):
                 yield part, offset
 
-    def points(line, offset):
-        xy = shapely.get_coordinates(line)
-        xy[:, 0] = width/2 + sx*(xy[:, 0] + offset - cx)
-        xy[:, 1] = height/2 - sy*(xy[:, 1] - cy)
-        return xy.ravel().tolist()
+    def path(parts, closed=True):
+        # Each ring starts at an absolute point. Encode the remaining vertices
+        # as short relative steps to keep the standalone SVG small.
+        commands = []
+        for part, offset in visible(parts):
+            rings = (part.exterior, *part.interiors) if closed else (part,)
+            for ring in rings:
+                xy = shapely.get_coordinates(ring)
+                if closed:
+                    xy = xy[:-1]
+                xy[:, 0] = unit * (width/2 + sx*(xy[:, 0] + offset - cx))
+                xy[:, 1] = unit * (height/2 - sy*(xy[:, 1] - cy))
+                points = np.rint(xy).astype(np.int32)
+                points[1:] = np.diff(points, axis=0)
+                steps = ' '.join(map(str, points[1:].ravel().tolist())).replace(' -', '-')
+                commands.append(f'M{points[0, 0]} {points[0, 1]}l{steps}' + ('z' if closed else ''))
+        return ''.join(commands)
 
-    def paint(draw, polygons, fill, water):
-        for part, offset in polygons:
-            draw.polygon(points(part.exterior, offset), fill)
-            for hole in part.interiors:
-                draw.polygon(points(hole, offset), water)
+    for name, color in [('countries', '#f8f6eb'), ('lakes', '#e3f0f2')]:
+        svg.append(f'<defs><path id="{name}" d="{path(boundaries(name))}"/></defs>')
+        svg.append(f'<use href="#{name}" fill="{color}"/>')
 
-    countries = list(visible(boundaries('countries')))
-    paint(ImageDraw.Draw(image), countries, '#f8f6eb', '#e3f0f2')
-    lakes = list(visible(boundaries('lakes')))
-    paint(ImageDraw.Draw(image), lakes, '#e3f0f2', '#f8f6eb')
-    masks = {key: Image.new('1', image.size) for key in COLORS}
+    layers = {}
     for season, shape in zip(fields['season'], shapes):
         key = 'migration' if season.endswith('_migration') else season
-        layer = Image.new('1', image.size)
-        paint(ImageDraw.Draw(layer), visible(shapely.get_parts(shape)), 1, 0)
-        masks[key] = ImageChops.logical_or(masks[key], layer)
-    # Migration only where seasonal occupancy doesn't take precedence.
-    overlap = ImageChops.logical_and(masks['breeding'], masks['nonbreeding'])
-    masks['resident'] = ImageChops.logical_or(masks['resident'], overlap)
-    if not any(mask.getbbox() for mask in masks.values()):
+        geometry = path(shapely.get_parts(shape))
+        if geometry:
+            layers.setdefault(key, []).append(geometry)
+    if not layers:
         raise ValueError(f'{code}: empty range')
+
+    # Separate migration paths preserve areas visited during both passages.
     for key in ('migration', 'nonbreeding', 'breeding', 'resident'):
-        image.paste(COLORS[key], (0, 0, width, height), masks[key])
-    draw = ImageDraw.Draw(image, 'RGBA')
-    for line, offset in visible(boundaries('states')):
-        draw.line(points(line, offset), (44, 66, 65, 95), width=2)
-    for part, offset in lakes:
-        draw.line(points(part.exterior, offset), (44, 66, 65, 85), width=2)
-    for part, offset in countries:
-        draw.line(points(part.exterior, offset), (44, 66, 65, 145), width=3)
-    image.resize((width//2, height//2), Image.Resampling.LANCZOS).save(target, quality=90)
-    return bool(masks['resident'].getbbox())
+        for i, geometry in enumerate(layers.get(key, [])):
+            svg.append(f'<defs><path id="{key}{i}" d="{geometry}"/></defs>')
+            svg.append(f'<use href="#{key}{i}" fill="{COLORS[key]}"/>')
+    resident = 'resident' in layers
+    if 'breeding' in layers and 'nonbreeding' in layers:
+        # Paint only the shared area purple. Keep both original outlines.
+        if shapely.intersects(shapes[fields['season'] == 'breeding'][0],
+                              shapes[fields['season'] == 'nonbreeding'][0]):
+            resident = True
+            svg.append('<clipPath id="overlap"><use href="#nonbreeding0"/></clipPath>')
+            svg.append(f'<use href="#breeding0" clip-path="url(#overlap)" fill="{COLORS["resident"]}"/>')
+
+    svg.append('<g fill="none" stroke="#2c4241" stroke-linejoin="round">')
+    states = path(boundaries('states'), closed=False)
+    if states:
+        svg.append(f'<path d="{states}" stroke-opacity=".37" stroke-width="{unit*2}"/>')
+    svg.append(f'<use href="#lakes" stroke-opacity=".33" stroke-width="{unit*2}"/>')
+    svg.append(f'<use href="#countries" stroke-opacity=".57" stroke-width="{unit*3}"/>')
+    svg.append('</g></svg>')
+    target.write_text('\n'.join(svg) + '\n')
+    return resident
 
 
 def build_one(code):
-    return render(package(code), code, OUT / 'ranges' / (code + '.webp'))
+    return render(package(code), code, OUT / 'ranges' / (code + '.svg'))
 
 
 def main():

@@ -4,7 +4,7 @@ const seasonMonths=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct',
 
 async function showRange(root,b){
  try{
-  rangeIndex??=fetch('ranges.json?v=2').then(response=>{
+  rangeIndex??=fetch('ranges.json?v=3').then(response=>{
    if(!response.ok)throw Error();
    return response.json();
   }).catch(error=>{rangeIndex=null;throw error});
@@ -32,7 +32,7 @@ function rangeSection(entry,b){
   ];
   return `<section>${heading}${map?`<div class="rangeFrame" role="group" tabindex="0"
     aria-label="${esc(title)} range map. Pinch or double-tap to zoom, drag to pan. Use plus, minus, arrows and 0 to reset.">
-    <img class="rangeMap" draggable="false" src="ranges/${code}.webp" alt="Seasonal range of ${esc(title)}">
+    <img class="rangeMap" draggable="false" src="ranges/${code}.svg" alt="Seasonal range of ${esc(title)}">
    </div>`:''}
    <div class="rangeLegend">${seasons.filter(([key,,months])=>months||key==='resident'&&entry.resident)
     .map(([key,name,months])=>`<div class="${key}"><strong>${name}</strong><span>${months}</span></div>`).join('')}</div>
@@ -49,7 +49,11 @@ function enableMapGestures(frame){
   zoom=clamp(scale,1,5);
   x=clamp(left,1-zoom,0);
   y=clamp(top,1-zoom,0);
-  img.style.transform=`translate(${x*100}%,${y*100}%) scale(${zoom})`;
+  // Give the SVG a real viewport at the new size. A compositor scale can
+  // stretch the old rasterization even when the source is a vector image.
+  frame.style.aspectRatio=`${img.naturalWidth} / ${img.naturalHeight}`;
+  img.style.width=`${zoom*100}%`;
+  img.style.transform=`translate(${100*x/zoom}%,${100*y/zoom}%)`;
   frame.classList.toggle('magnified',zoom>1);
  }
  function gesture(){
@@ -62,7 +66,7 @@ function enableMapGestures(frame){
   base=pointers.size?{...gesture(),x,y,zoom}:null;
  }
  frame.onpointerdown=e=>{
-  if(e.button!==0||pointers.size>=2)return;
+  if(!img.naturalWidth||e.button!==0||pointers.size>=2)return;
   frame.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId,e);
   tap=pointers.size===1?e:null;
@@ -93,7 +97,7 @@ function enableMapGestures(frame){
   rebase();
  };
  frame.onkeydown=e=>{
-  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(!img.naturalWidth||e.ctrlKey||e.metaKey||e.altKey)return;
   const steps={ArrowUp:[0,.15],ArrowDown:[0,-.15],ArrowLeft:[.15,0],ArrowRight:[-.15,0]};
   if(Object.hasOwn(steps,e.key)){
    const [dx,dy]=steps[e.key];

@@ -73,14 +73,14 @@ If the packed model changes, update its digest in `dist/geo/worker.js`, the work
 
 Opening a bird with local scores starts one background job for the other 47 BirdNET periods. The worker returns all species in stable checklist order. The browser stores one year's scores for one location under the model's score key plus `.annual`. It reuses the same nine-mile radius as the single-period cache. All California cancels the job and clears both caches. Bump the score cache version if the checklist order changes.
 
-The Distribution tab loads `dist/ranges.json` on demand. The index uses the 2023 release of [eBird Status and Trends](https://ebird.github.io/ebirdst/reference/ebirdst_runs.html), with separate pre- and post-breeding dates. Unmatched species have no map or dates. Each map supports pinch zoom, double-tap zoom and reset, and dragging while zoomed. The data attribution remains on the licenses page. Of 634 covered entries, 623 match by scientific name or a reviewed spelling or genus change. Ten map to a broader eBird taxon, marked with `broader` in the index. Arctic/Kamchatka Leaf Warbler has two separate records in `parts`, each with its own dates. Do not infer range or breeding status from a local frequency or plumage.
+The Distribution tab loads `dist/ranges.json` on demand. The index uses the 2023 release of [eBird Status and Trends](https://ebird.github.io/ebirdst/reference/ebirdst_runs.html), with separate pre- and post-breeding dates. Unmatched species have no map or dates. Only the selected bird’s Distribution tab loads its SVG maps. Each map supports pinch zoom, double-tap zoom and reset, and dragging while zoomed. The data attribution remains on the licenses page. Of 634 covered entries, 623 match by scientific name or a reviewed spelling or genus change. Ten map to a broader eBird taxon, marked with `broader` in the index. Arctic/Kamchatka Leaf Warbler has two separate records in `parts`, each with its own dates. Do not infer range or breeding status from a local frequency or plumage.
 
 ### Stage range files
 
 Use the [Status and Trends API](https://ebird.github.io/ebirdst/articles/api.html) under the project's written authorization. Keep the personal [access key](https://ebird.org/st/request) in the private environment variable `EBIRDST_KEY`. Keep source GeoPackages in the ignored build directory. Only publish rendered maps covered by that authorization.
 
 ```sh
-python -m pip install rdata==1.1.0 "shapely>=2" pyogrio Pillow
+python -m pip install rdata==1.1.0 "shapely>=2" pyogrio
 mkdir -p build/ranges
 curl -fsSL https://cran.r-project.org/src/contrib/ebirdst_4.2023.0.tar.gz -o build/ranges/ebirdst.tar.gz
 curl -fsSL https://naturalearth.s3.amazonaws.com/50m_cultural/ne_50m_admin_0_countries.zip -o build/ranges/countries.zip
@@ -89,6 +89,6 @@ curl -fsSL https://naturalearth.s3.amazonaws.com/50m_physical/ne_50m_lakes.zip -
 python scripts/build-ranges.py --download
 ```
 
-The importer checks the first manifest, then requests each unique smoothed 9 km range GeoPackage directly with up to four concurrent transfers. Reruns skip existing files. Omit `--download` to use only local files and rebuild the seasonal index. Season dates are published at the species level. The map places breeding and non-breeding above migration, and colors their overlap as year-round. The Michigan-only eBird sample is unsuitable for a full species map.
+The importer checks the first manifest, then requests each unique smoothed 9 km range GeoPackage directly with up to four concurrent transfers. Reruns skip existing files. Omit `--download` to use only local files and rebuild the seasonal index. Season dates are published at the species level. Each SVG stores simplified paths for the basemap and seasonal polygons. The map places breeding and non-breeding above migration, and colors their overlap as year-round. The Michigan-only eBird sample is unsuitable for a full species map.
 
-Review the staged coverage and geography, including ranges crossing the antimeridian. Copy the reviewed WebP files from `build/generated/ranges/` to `dist/ranges/` and `build/generated/ranges.json` to `dist/ranges.json` together. Update the index URL version in `dist/distribution.js` and its script version in `dist/index.html`. Keep the citation in `dist/licenses.html` aligned with the data release.
+Review the staged coverage and geography, including ranges crossing the antimeridian. Copy the reviewed SVG files from `build/generated/ranges/` to `dist/ranges/` and `build/generated/ranges.json` to `dist/ranges.json` together. Update the index URL version in `dist/distribution.js` and its script version in `dist/index.html`. Keep the citation in `dist/licenses.html` aligned with the data release.

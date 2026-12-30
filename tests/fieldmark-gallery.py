@@ -38,6 +38,9 @@ def exercise(browser, url, width):
             page.wait_for_timeout(100)
             enlarged = image.bounding_box()
             assert abs(enlarged['width']/box['width']-3) < .1, enlarged
+            # Resize the SVG viewport so the browser repaints the paths at zoom.
+            assert abs(image.evaluate('img=>img.clientWidth')-enlarged['width']) < 1
+            assert abs(frame.bounding_box()['height']-box['height']) < 1
             assert page.evaluate('visualViewport.scale') == 1
             touch('Start', (-50, -20))
             touch('Move', (50, 20))
@@ -54,6 +57,9 @@ def exercise(browser, url, width):
         frame.press('+')
         assert image.bounding_box()['width'] > box['width']
         frame.press('ArrowRight')
+        for _ in range(5):
+            frame.press('+')
+        assert abs(image.evaluate('img=>img.clientWidth')-5*box['width']) < 1
         frame.press('0')
         assert abs(image.bounding_box()['width']-box['width']) < 1
 
@@ -77,7 +83,7 @@ def exercise(browser, url, width):
     loc('[data-act=distribution]').tap()
     loc('.rangeLegend').wait_for()
     page.wait_for_function("document.querySelector('.rangeMap')?.naturalWidth > 0")
-    assert loc('.rangeMap').get_attribute('src') == 'ranges/westan.webp'
+    assert loc('.rangeMap').get_attribute('src') == 'ranges/westan.svg'
     check_map_gestures()
     assert loc('.breeding span').inner_text() == 'Jun–Jul'
     assert loc('.migration span').inner_text() == 'Apr–Jun · Jul–Nov'
@@ -147,7 +153,7 @@ def exercise(browser, url, width):
         loc('[data-act=distribution]').tap()
         loc('.rangeLegend').first.wait_for()
         assert loc('.rangeMap').evaluate_all("imgs=>imgs.map(i=>i.getAttribute('src'))") == [
-            f'ranges/{code}.webp' for code in codes]
+            f'ranges/{code}.svg' for code in codes]
         if taxon == 236942:
             assert 'Great Egret' in loc('.rangeScope').inner_text()
         else:

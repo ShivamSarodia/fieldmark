@@ -30,8 +30,14 @@ for(const [id,entry] of Object.entries(ranges)){
   assert(layer.map&&/^[a-z0-9]+$/.test(layer.code));
   assert(!codes.has(layer.code));
   codes.add(layer.code);
-  const file=fs.readFileSync(src+'ranges/'+layer.code+'.webp');
-  assert.equal(file.toString('ascii',8,12),'WEBP');
+  const svg=read('ranges/'+layer.code+'.svg');
+  assert(svg.startsWith('<svg ')&&svg.includes('viewBox=')&&svg.includes('</svg>'));
+  assert(!/<(?:image|script)\b/.test(svg));
+  assert.equal(svg.includes('#926db6'),layer.resident);
+  for(const [season,present] of Object.entries({breeding:layer.dates.b,nonbreeding:layer.dates.n,
+    migration:layer.dates.pre||layer.dates.post})){
+   assert.equal(svg.includes('id="'+season+'0"'),!!present,layer.code+' '+season);
+  }
   assert(layer.resident||Object.keys(layer.dates).length);
   for(const pair of Object.values(layer.dates)){
    assert(pair.length===2&&pair.every(n=>Number.isInteger(n)&&n>=1&&n<=12));
