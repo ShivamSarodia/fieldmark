@@ -11,6 +11,8 @@ def exercise(browser, url, width):
     errors = []
     page.on('pageerror', lambda err: errors.append(str(err)))
     loc = page.locator
+    maps = []
+    page.on('request', lambda req: maps.append(req.url) if '/ranges/' in req.url else None)
 
     def swipe(left):
         for k in range(12):
@@ -31,37 +33,46 @@ def exercise(browser, url, width):
             client.send('Input.dispatchTouchEvent', dict(type='touch'+event,
                         touchPoints=[dict(id=i, x=x+dx, y=y+dy) for i, (dx,dy) in enumerate(points)]))
 
-        for dx, dy in [(1, 0), (0, 1)]:
-            for n in range(25, 76, 10):
-                touch('Start' if n == 25 else 'Move', (-dx*n, -dy*n), (dx*n, dy*n))
-            touch('End')
-            page.wait_for_timeout(100)
-            enlarged = image.bounding_box()
-            assert abs(enlarged['width']/box['width']-3) < .1, enlarged
-            # Resize the SVG viewport so the browser repaints the paths at zoom.
-            assert abs(image.evaluate('img=>img.clientWidth')-enlarged['width']) < 1
-            assert abs(frame.bounding_box()['height']-box['height']) < 1
+        def view():
+            return image.evaluate('svg=>svg.getAttribute("viewBox").split(" ").map(Number)')
+
+        original = view()
+        for dx, dy, levels in [(1, 0, [3]), (0, 1, [3, 9, 27, 30])]:
+            for scale in levels:
+                for n in range(25, 76, 10):
+                    touch('Start' if n == 25 else 'Move', (-dx*n, -dy*n), (dx*n, dy*n))
+                touch('End')
+                page.wait_for_timeout(100)
+                left, top, w, h = view()
+                assert abs(original[2]/w-scale) < .1, view()
+                assert abs(left+w/2-original[2]/2) < 2
+                assert abs(top+h/2-original[3]/2) < 2
+            # Only the visible coordinates change, even at 30×.
+            assert image.bounding_box() == box
             assert page.evaluate('visualViewport.scale') == 1
             touch('Start', (-50, -20))
             touch('Move', (50, 20))
             touch('End')
             page.wait_for_timeout(100)
-            moved = image.bounding_box()
-            assert abs(moved['x']-enlarged['x']-100) < 2
-            assert abs(moved['y']-enlarged['y']-40) < 2
+            moved = view()
+            assert abs((left-moved[0])*box['width']/w-100) < 2
+            assert abs((top-moved[1])*box['height']/h-40) < 2
             assert loc('[data-act=distribution]').get_attribute('aria-pressed') == 'true'
             for _ in range(2):
                 page.touchscreen.tap(x, y)
             page.wait_for_timeout(100)
-            assert abs(image.bounding_box()['width']-box['width']) < 1
+            assert view() == original
         frame.press('+')
-        assert image.bounding_box()['width'] > box['width']
+        assert view()[2] < original[2]
         frame.press('ArrowRight')
-        for _ in range(5):
+        for _ in range(9):
             frame.press('+')
-        assert abs(image.evaluate('img=>img.clientWidth')-5*box['width']) < 1
+        assert original[2]/view()[2] == 30
+        frame.press('-')
+        assert original[2]/view()[2] == 20
         frame.press('0')
-        assert abs(image.bounding_box()['width']-box['width']) < 1
+        assert view() == original
+        assert len(maps) == 1 and maps[0].endswith('/ranges/westan.svg'), maps
 
     def at(i):
         loc("#zoom[open]").wait_for()
@@ -82,8 +93,7 @@ def exercise(browser, url, width):
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     loc('[data-act=distribution]').tap()
     loc('.rangeLegend').wait_for()
-    page.wait_for_function("document.querySelector('.rangeMap')?.naturalWidth > 0")
-    assert loc('.rangeMap').get_attribute('src') == 'ranges/westan.svg'
+    loc('.rangeMap').wait_for()
     check_map_gestures()
     assert loc('.breeding span').inner_text() == 'Jun–Jul'
     assert loc('.migration span').inner_text() == 'Apr–Jun · Jul–Nov'
@@ -152,7 +162,9 @@ def exercise(browser, url, width):
         page.goto(url+f'#bird/{taxon}', wait_until='domcontentloaded')
         loc('[data-act=distribution]').tap()
         loc('.rangeLegend').first.wait_for()
-        assert loc('.rangeMap').evaluate_all("imgs=>imgs.map(i=>i.getAttribute('src'))") == [
+        for frame in loc('.rangeFrame').all():
+            frame.locator('.rangeMap').wait_for()
+        assert loc('.rangeFrame').evaluate_all("frames=>frames.map(f=>f.dataset.src)") == [
             f'ranges/{code}.svg' for code in codes]
         if taxon == 236942:
             assert 'Great Egret' in loc('.rangeScope').inner_text()

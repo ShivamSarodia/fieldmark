@@ -401,8 +401,6 @@ html:has(#pair[open]){overflow:hidden}
 .rangeFrame.magnified{touch-action:none;cursor:grab}
 .rangeFrame.magnified:active{cursor:grabbing}
 .rangeFrame:focus-visible{outline:2px solid #c77738;outline-offset:3px}
-.rangeMap{display:block;width:100%;pointer-events:none}
-.rangeFrame.magnified .rangeMap{position:absolute;top:0;left:0}
 .rangeLegend{display:grid;gap:7px}
 .rangeLegend>div{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .rangeLegend strong{font-weight:600;color:var(--ink);display:flex;align-items:center;gap:9px}

@@ -14,7 +14,7 @@ async function showRange(root,b){
    return;
   }
   root.innerHTML=(entry.parts||[entry]).map(part=>rangeSection(part,b)).join('');
-  for(const frame of root.querySelectorAll('.rangeFrame'))enableMapGestures(frame);
+  for(const frame of root.querySelectorAll('.rangeFrame'))loadRangeMap(frame);
  }catch{root.textContent='Range data unavailable. Try again when online.'}
 }
 
@@ -30,30 +30,50 @@ function rangeSection(entry,b){
    ['migration','Migration',[dates.pre,dates.post].filter(Boolean).map(period).join(' · ')],
    ['nonbreeding','Non-breeding',dates.n&&period(dates.n)]
   ];
-  return `<section>${heading}${map?`<div class="rangeFrame" role="group" tabindex="0"
-    aria-label="${esc(title)} range map. Pinch or double-tap to zoom, drag to pan. Use plus, minus, arrows and 0 to reset.">
-    <img class="rangeMap" draggable="false" src="ranges/${code}.svg" alt="Seasonal range of ${esc(title)}">
-   </div>`:''}
+  return `<section>${heading}${map?`<div class="rangeFrame" data-src="ranges/${code}.svg" role="group" tabindex="0"
+    aria-label="${esc(title)} range map. Pinch or double-tap to zoom, drag to pan. Use plus, minus, arrows and 0 to reset."></div>`:''}
    <div class="rangeLegend">${seasons.filter(([key,,months])=>months||key==='resident'&&entry.resident)
     .map(([key,name,months])=>`<div class="${key}"><strong>${name}</strong><span>${months}</span></div>`).join('')}</div>
   </section>`;
 }
 
-function enableMapGestures(frame){
- const img=frame.querySelector('img'),pointers=new Map();
- img.onerror=()=>frame.remove();
+async function loadRangeMap(frame){
+ try{
+  const response=await fetch(frame.dataset.src);
+  if(!response.ok)throw Error();
+  const svg=new DOMParser().parseFromString(await response.text(),'image/svg+xml').documentElement;
+  if(!(svg instanceof SVGSVGElement))throw Error();
+  const {width,height}=svg.viewBox.baseVal;
+  // The ocean must cover the original map even as the viewBox shrinks.
+  const ocean=svg.querySelector('rect');
+  ocean.setAttribute('width',width);
+  ocean.setAttribute('height',height);
+  frame.style.aspectRatio=width+'/'+height;
+  svg.setAttribute('class','rangeMap');
+  svg.setAttribute('aria-hidden','true');
+  svg.style.cssText='display:block;width:100%;height:100%;pointer-events:none';
+  // Isolate path and clip IDs when a profile has two maps.
+  frame.attachShadow({mode:'open'}).append(svg);
+  enableMapGestures(frame,svg,width,height);
+ }catch{frame.textContent='Range map unavailable. Try again when online.'}
+}
+
+function enableMapGestures(frame,svg,width,height){
+ const maxZoom=30,pointers=new Map();
+ const borders=Array.from(svg.querySelectorAll('[stroke-width]'),el=>[el,+el.getAttribute('stroke-width')]);
  // Offsets are fractions of the frame so rotating the phone preserves the view.
  let zoom=1,x=0,y=0,base,tap,lastTap;
  const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
  function move(scale,left,top){
-  zoom=clamp(scale,1,5);
+  // Keep borders legible without letting them obscure a small range.
+  if(scale!==zoom){
+   for(const [el,weight] of borders)el.setAttribute('stroke-width',weight*Math.min(1,3/scale));
+  }
+  zoom=scale;
   x=clamp(left,1-zoom,0);
   y=clamp(top,1-zoom,0);
-  // Give the SVG a real viewport at the new size. A compositor scale can
-  // stretch the old rasterization even when the source is a vector image.
-  frame.style.aspectRatio=`${img.naturalWidth} / ${img.naturalHeight}`;
-  img.style.width=`${zoom*100}%`;
-  img.style.transform=`translate(${100*x/zoom}%,${100*y/zoom}%)`;
+  // Redraw the visible region in a fixed-size SVG, even at full zoom.
+  svg.setAttribute('viewBox',[-x*width/zoom,-y*height/zoom,width/zoom,height/zoom].join(' '));
   frame.classList.toggle('magnified',zoom>1);
  }
  function gesture(){
@@ -66,7 +86,7 @@ function enableMapGestures(frame){
   base=pointers.size?{...gesture(),x,y,zoom}:null;
  }
  frame.onpointerdown=e=>{
-  if(!img.naturalWidth||e.button!==0||pointers.size>=2)return;
+  if(e.button!==0||pointers.size>=2)return;
   frame.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId,e);
   tap=pointers.size===1?e:null;
@@ -79,7 +99,7 @@ function enableMapGestures(frame){
   if(tap&&Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)>8)tap=null;
   const {u,v,span}=gesture();
   // Anchor the point under the original midpoint as the fingers move apart.
-  const scale=clamp(base.zoom*span/base.span,1,5),ratio=scale/base.zoom;
+  const scale=clamp(base.zoom*span/base.span,1,maxZoom),ratio=scale/base.zoom;
   move(scale,u-(base.u-base.x)*ratio,v-(base.v-base.y)*ratio);
  };
  frame.onpointerup=frame.onpointercancel=frame.onlostpointercapture=e=>{
@@ -97,13 +117,13 @@ function enableMapGestures(frame){
   rebase();
  };
  frame.onkeydown=e=>{
-  if(!img.naturalWidth||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
   const steps={ArrowUp:[0,.15],ArrowDown:[0,-.15],ArrowLeft:[.15,0],ArrowRight:[-.15,0]};
   if(Object.hasOwn(steps,e.key)){
    const [dx,dy]=steps[e.key];
    move(zoom,x+dx,y+dy);
   }else if(['+','=','-','0'].includes(e.key)){
-   const scale=e.key==='0'?1:clamp(zoom*(e.key==='-'?1/1.5:1.5),1,5);
+   const scale=e.key==='0'?1:clamp(zoom*(e.key==='-'?1/1.5:1.5),1,maxZoom);
    move(scale,.5-(.5-x)*scale/zoom,.5-(.5-y)*scale/zoom);
   }else return;
   e.preventDefault();
