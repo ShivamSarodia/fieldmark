@@ -145,7 +145,7 @@ function mountGallery(b){
  };
  zoom.oncancel=e=>{e.preventDefault();collapse()};
  media.onkeydown=e=>{
-  if(e.target.matches('input'))return;
+  if(e.defaultPrevented||e.target.matches('input'))return;
   if(!['ArrowLeft','ArrowRight'].includes(e.key)||e.metaKey||e.ctrlKey||e.altKey)return;
   e.preventDefault();
   const delta=e.key==='ArrowRight'?1:-1;
@@ -156,7 +156,7 @@ function mountGallery(b){
   }else if(e.target.matches('.tile'))expand(Number(e.target.dataset.index)+delta);
  };
  let start;
- viewer.ontouchstart=e=>{start=!e.target.closest('.yearPlot')&&e.touches.length===1?e.touches[0]:null};
+ viewer.ontouchstart=e=>{start=!e.target.closest('.yearPlot,.rangeFrame')&&e.touches.length===1?e.touches[0]:null};
  viewer.ontouchcancel=()=>{start=null};
  viewer.ontouchend=e=>{
   if(!start||e.touches.length)return;

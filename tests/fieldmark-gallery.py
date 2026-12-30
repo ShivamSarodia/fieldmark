@@ -20,6 +20,43 @@ def exercise(browser, url, width):
         client.send('Input.dispatchTouchEvent', dict(type='touchEnd', touchPoints=[]))
         page.wait_for_timeout(540)
 
+    def check_map_gestures():
+        assert not loc('.rangeInfo a').count()
+        frame = loc('.rangeFrame')
+        box = frame.bounding_box()
+        x, y = box['x'] + box['width']/2, box['y'] + box['height']/2
+        image = loc('.rangeMap')
+
+        def touch(event, *points):
+            client.send('Input.dispatchTouchEvent', dict(type='touch'+event,
+                        touchPoints=[dict(id=i, x=x+dx, y=y+dy) for i, (dx,dy) in enumerate(points)]))
+
+        for dx, dy in [(1, 0), (0, 1)]:
+            for n in range(25, 76, 10):
+                touch('Start' if n == 25 else 'Move', (-dx*n, -dy*n), (dx*n, dy*n))
+            touch('End')
+            page.wait_for_timeout(100)
+            enlarged = image.bounding_box()
+            assert abs(enlarged['width']/box['width']-3) < .1, enlarged
+            assert page.evaluate('visualViewport.scale') == 1
+            touch('Start', (-50, -20))
+            touch('Move', (50, 20))
+            touch('End')
+            page.wait_for_timeout(100)
+            moved = image.bounding_box()
+            assert abs(moved['x']-enlarged['x']-100) < 2
+            assert abs(moved['y']-enlarged['y']-40) < 2
+            assert loc('[data-act=distribution]').get_attribute('aria-pressed') == 'true'
+            for _ in range(2):
+                page.touchscreen.tap(x, y)
+            page.wait_for_timeout(100)
+            assert abs(image.bounding_box()['width']-box['width']) < 1
+        frame.press('+')
+        assert image.bounding_box()['width'] > box['width']
+        frame.press('ArrowRight')
+        frame.press('0')
+        assert abs(image.bounding_box()['width']-box['width']) < 1
+
     def at(i):
         loc("#zoom[open]").wait_for()
         assert loc('.num').inner_text() == f'{i+1} / 11'
@@ -38,9 +75,10 @@ def exercise(browser, url, width):
     assert 'unknown' not in loc('#viewer').inner_text().lower()
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     loc('[data-act=distribution]').tap()
-    loc('.rangeSource').wait_for()
+    loc('.rangeLegend').wait_for()
     page.wait_for_function("document.querySelector('.rangeMap')?.naturalWidth > 0")
     assert loc('.rangeMap').get_attribute('src') == 'ranges/westan.webp'
+    check_map_gestures()
     assert loc('.breeding span').inner_text() == 'Jun–Jul'
     assert loc('.migration span').inner_text() == 'Apr–Jun · Jul–Nov'
     assert loc('.nonbreeding span').inner_text() == 'Nov–Apr'
@@ -107,7 +145,7 @@ def exercise(browser, url, width):
     for taxon, codes in [(236942, ['greegr']), (117008, ['arcwar1', 'arcwar2'])]:
         page.goto(url+f'#bird/{taxon}', wait_until='domcontentloaded')
         loc('[data-act=distribution]').tap()
-        loc('.rangeSource').first.wait_for()
+        loc('.rangeLegend').first.wait_for()
         assert loc('.rangeMap').evaluate_all("imgs=>imgs.map(i=>i.getAttribute('src'))") == [
             f'ranges/{code}.webp' for code in codes]
         if taxon == 236942:
