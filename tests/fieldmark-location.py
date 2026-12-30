@@ -93,10 +93,19 @@ def exercise(browser, url):
     loc('[data-act=distribution]').tap()
     loc('.yearReading').wait_for()
     assert loc('.yearBars i').count() == 48
+    assert not loc('.yearChart :is(h2,button,small)').count()
+    assert loc('.yearMonths span').count() == 12
+    assert loc('.yearMonths .selected').inner_text() == 'Dec'
+    assert '94114' not in loc('.yearChart').inner_text()
+    track = loc('.seasonTrack').first
+    def cursor():
+        return track.evaluate("el=>parseFloat(getComputedStyle(el,'::after').left)/el.clientWidth")
+    assert abs(cursor()-47.5/48) < .005
     assert loc('.yearReading span').inner_text() == 'Dec 22–31'
     assert loc('.yearReading strong').inner_text() == loc('.percent').inner_text()
     loc('.yearPlot input').press('ArrowLeft')
     assert loc('.yearReading span').inner_text() == 'Dec 15–21'
+    assert abs(cursor()-46.5/48) < .005
     loc('[data-act=art]').tap()
     assert '94114' in loc('.scientific .localRate').get_attribute('aria-label')
     assert not loc('.profile .localRate').count()

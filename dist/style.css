@@ -393,32 +393,44 @@ html:has(#pair[open]){overflow:hidden}
 @container(max-width:400px){
  .modes button{font-size:clamp(.75rem,3.75cqw,.92rem);padding:0 3px;white-space:nowrap}
 }
-.distribution{grid-column:1/-1;min-width:0;padding:2px 5px;color:var(--muted);font-size:.9rem}
-.rangeInfo section+section{margin-top:20px;border-top:1px solid var(--line);padding-top:17px}
+#viewer:has(.distribution){padding:0 0 18px}
+.distribution{grid-column:1/-1;min-width:0;color:var(--muted);font-size:.9rem;--gutter:clamp(14px,4.6cqw,20px)}
+.rangeInfo:not(:has(section)),.rangeInfo h3,.rangeScope{padding:14px var(--gutter) 0}
+.rangeInfo section+section{margin-top:18px;border-top:1px solid var(--line)}
 .rangeInfo h3{font:600 1.18rem/1.3 var(--serif);margin:0 0 10px;color:var(--ink)}
 .rangeScope{margin:0 0 12px;font-size:.86rem}
-.rangeFrame{position:relative;overflow:hidden;border-radius:12px;margin-bottom:16px;touch-action:pan-y;cursor:zoom-in;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.rangeView{position:relative}
+.rangeFrame{position:relative;overflow:hidden;touch-action:pan-y;cursor:zoom-in;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .rangeFrame.magnified{touch-action:none;cursor:grab}
 .rangeFrame.magnified:active{cursor:grabbing}
-.rangeFrame:focus-visible{outline:2px solid #c77738;outline-offset:3px}
-.rangeLegend{display:grid;gap:7px}
-.rangeLegend>div{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.rangeLegend strong{font-weight:600;color:var(--ink);display:flex;align-items:center;gap:9px}
-.rangeLegend strong:before{content:"";width:13px;height:13px;border-radius:4px;background:var(--swatch)}
+.rangeFrame:focus-visible{outline:2px solid #c77738;outline-offset:-2px}
+.rangeView button{position:absolute;right:10px;top:10px;width:38px;height:38px;border-radius:50%;background:#fffffff2;box-shadow:0 1px 5px #2a504527;color:var(--green)}
+.rangeView .icon{width:20px;height:20px}
+html:has(.rangeZoom[open]){overflow:hidden}
+.rangeZoom{padding:0;border:0;width:100%;height:100dvh;max-width:100%;max-height:100dvh;background:var(--paper);color:var(--ink)}
+.rangeZoom[open]{display:grid;place-items:center}
+.rangeZoom .rangeFrame{width:min(100%,var(--fitWidth));touch-action:none}
+.rangeZoom button{width:44px;height:44px;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right))}
+.rangeLegend{margin:9px var(--gutter) 0}
+.rangeLegend button{display:grid;width:100%;grid-template-columns:auto 1fr;gap:4px 6px;padding:5px 0;font-size:clamp(.8rem,3.6cqw,.9rem)}
+.rangeLegend button:disabled{opacity:1}
+.rangeLegend button[aria-pressed=true]{background:var(--tint);box-shadow:0 0 0 4px var(--tint);border-radius:4px}
+.rangeLegend strong{font-weight:600;color:var(--ink);display:flex;align-items:center;gap:7px}
+.rangeLegend strong:before{content:"";width:12px;height:12px;border-radius:3px;background:var(--swatch)}
 .resident{--swatch:#926db6}.breeding{--swatch:#e17b42}.migration{--swatch:#deaf37}.nonbreeding{--swatch:#488ac1}
-.rangeLegend span{margin-left:auto;font-size:.85rem}
-.yearChart{border-top:1px solid var(--line);margin-top:20px;padding-top:17px}
-.yearChart h2{font:600 1.25rem/1.3 var(--serif);color:var(--ink);margin:0}
-.yearChart button{font-size:.88rem;color:var(--green);gap:3px;margin:3px 0 12px}
-.yearChart .icon{width:16px;height:16px}
-.yearReading{display:flex;gap:10px;align-items:baseline;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+.rangeLegend span{text-align:right;font-size:.95em;font-weight:400}
+.seasonTrack{grid-column:1/-1;display:grid;grid-template-columns:repeat(12,1fr);position:relative;background:#eff2ed;height:7px;border-radius:3px;overflow:hidden}
+.seasonTrack i{grid-row:1;background:var(--swatch);border-radius:3px}
+.seasonTrack:after{content:"";position:absolute;left:var(--period,-5px);width:2px;height:100%;transform:translateX(-50%);background:var(--ink);box-shadow:0 0 0 1px #ffffff80}
+.yearChart{border-top:1px solid var(--line);margin:11px var(--gutter) 0;padding-top:10px}
+.yearReading{display:flex;justify-content:space-between;align-items:baseline;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
 .yearReading strong{color:var(--green);font-size:1.14rem}
-.yearPlot{position:relative;margin:9px 0;touch-action:pan-y}
-.yearBars{display:flex;align-items:end;height:clamp(92px,28cqw,150px);border-bottom:1px solid #b1c2ba;background:repeating-linear-gradient(#edf1ed 0 1px,transparent 1px 25%)}
+.yearPlot{position:relative;margin:7px 0 0;touch-action:pan-y}
+.yearBars{display:flex;align-items:end;height:clamp(64px,19cqw,120px);border-bottom:1px solid #b1c2ba;background:repeating-linear-gradient(#edf1ed 0 1px,transparent 1px 25%)}
 .yearBars i{flex:1;margin:0 .16%;background:#79ac96;border-radius:2px 2px 0 0;min-height:1px}
 .yearBars i.selected{background:var(--green);position:relative}
 .yearBars i.selected:after{content:"";position:absolute;top:0;left:50%;transform:translate(-50%,-50%);background:var(--green);width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1.5px white}
 .yearMonths{display:grid;grid-template-columns:repeat(12,1fr);text-align:center;font-size:clamp(10px,3cqw,13px);margin-top:5px}
 .yearPlot input{position:absolute;inset:0;height:100%;margin:0;opacity:0;cursor:ew-resize}
 .yearPlot:focus-within{outline:2px solid #c77738;outline-offset:3px}
-.yearChart small{font-size:.8rem}
+.yearMonths .selected{color:var(--green);font-weight:700}

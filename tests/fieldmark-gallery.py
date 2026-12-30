@@ -72,6 +72,16 @@ def exercise(browser, url, width):
         assert original[2]/view()[2] == 20
         frame.press('0')
         assert view() == original
+        assert abs(box['width']-width) < 1
+        frame.press('+')
+        zoomed = view()
+        loc('.rangeExpand').tap()
+        loc('.rangeZoom[open] .rangeFrame').wait_for()
+        assert view() == zoomed
+        frame.press('Escape')
+        loc('.rangeView > .rangeFrame').wait_for()
+        assert view() == zoomed
+        frame.press('0')
         assert len(maps) == 1 and maps[0].endswith('/ranges/westan.svg'), maps
 
     def at(i):
@@ -98,6 +108,20 @@ def exercise(browser, url, width):
     assert loc('.breeding span').inner_text() == 'Jun–Jul'
     assert loc('.migration span').inner_text() == 'Apr–Jun · Jul–Nov'
     assert loc('.nonbreeding span').inner_text() == 'Nov–Apr'
+    # November–April wraps across New Year. Migration has two distinct windows.
+    def spans(season):
+        return loc(f'.{season} .seasonTrack i').evaluate_all(
+            'bars=>bars.map(b=>[+b.style.gridColumnStart,+b.style.gridColumnEnd-1])')
+    assert spans('resident') == [[1, 12]]
+    assert spans('breeding') == [[6, 7]]
+    assert spans('migration') == [[4, 6], [7, 11]]
+    assert spans('nonbreeding') == [[11, 12], [1, 4]]
+    assert 'Jan' not in loc('.rangeLegend').inner_text()
+    loc('.rangeLegend .migration').tap()
+    assert loc('.rangeLegend .migration').get_attribute('aria-pressed') == 'true'
+    assert loc('.rangeMap use[href="#breeding0"]').first.evaluate('el=>+el.style.opacity') < 1
+    loc('.rangeLegend .migration').tap()
+    assert loc('.rangeMap use[href="#breeding0"]').first.evaluate('el=>+el.style.opacity') == 1
     assert not loc('.yearChart').count()
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     loc('[data-act=distribution]').press('ArrowLeft')
