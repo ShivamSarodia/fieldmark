@@ -12,18 +12,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" as="font" type="font/woff2" href="fonts/fraunces.woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=48">
+<link rel="stylesheet" href="style.css?v=49">
 <script defer src="birds.js?v=2"></script>
 <script defer src="variants.js?v=13"></script>
 <script defer src="guide.js?v=13"></script>
-<script defer src="nearby.js?v=6"></script>
+<script defer src="nearby.js?v=7"></script>
 <script defer src="previews.js?v=1"></script>
 <script defer src="photo-details.js?v=1"></script>
 <script defer src="distribution.js?v=6"></script>
 <script defer src="gallery.js?v=7"></script>
 <script defer src="field-notes.js?v=3"></script>
 <script defer src="profile.js?v=7"></script>
-<script defer src="app.js?v=42"></script>
+<script defer src="app.js?v=43"></script>
 </head>
 <body>
 <header>
@@ -58,39 +58,44 @@
 <div id="storageWarning" role="status"></div>
 <main id="settings" aria-labelledby="settingsTitle" hidden>
  <div class="settingsHeading">
-  <button id="settingsBack" data-act="settingsBack" aria-label="Back"><i data-icon="left"></i></button>
+  <button id="settingsBack" data-act="settingsBack"><i data-icon="back"></i>Back</button>
   <h1 id="settingsTitle" tabindex="-1">Settings</h1>
+  <img src="mark.svg" alt="">
  </div>
- <h2>Place and time</h2>
- <div class="modeList">
-  <button id="allCalifornia" class="modeChoice">
-   <i data-icon="map"></i><span>All California<small>All birds, no local color coding</small></span><i data-icon="check"></i>
-  </button>
-  <button id="useDevice" class="modeChoice">
-   <i data-icon="pin"></i><span>Here &amp; now<small>Follow my location and today’s date</small></span><i data-icon="check"></i>
-  </button>
- </div>
- <form id="usePlace">
-  <h3>Custom place and time <i data-icon="check"></i></h3>
-  <label for="place">California ZIP code or coordinates</label>
-  <input id="place" placeholder="94114 or 37.76, -122.43" required autocomplete="off" spellcheck="false" maxlength="48">
-  <div class="timeFields">
-   <label>Date<input type="date" id="placeDate" required min="0001-01-01" max="9999-12-31"></label>
-   <label>Local time<input type="time" id="placeTime" required></label>
+ <section aria-labelledby="placeTitle">
+  <h2 id="placeTitle">Place &amp; time</h2>
+  <div class="modeList">
+   <button id="allCalifornia" class="modeChoice">
+    <i data-icon="map"></i><i data-icon="check"></i>All California
+   </button>
+   <button id="useDevice" class="modeChoice">
+    <i data-icon="locate"></i><i data-icon="check"></i>Here &amp; now
+   </button>
+   <button id="editPlace" class="modeChoice" aria-expanded="false" aria-controls="usePlace">
+    <i data-icon="calendar"></i><i data-icon="check"></i>
+    <span>Custom place &amp; time<small id="placeSummary"></small></span>
+    <span id="editLabel">Edit</span>
+   </button>
+   <form id="usePlace" hidden>
+    <label for="place">California ZIP code or coordinates</label>
+    <input id="place" placeholder="94114 or 37.76, -122.43" required autocomplete="off" spellcheck="false" maxlength="48">
+    <div class="timeFields">
+     <label>Date<input type="date" id="placeDate" required min="0001-01-01" max="9999-12-31"></label>
+     <label>Local time<input type="time" id="placeTime" required></label>
+    </div>
+    <button type="submit">Use this place &amp; time</button>
+   </form>
   </div>
-  <button type="submit">Use this place and time</button>
- </form>
- <p id="geoStatus" role="status"></p>
- <p id="geoError" role="alert"></p>
- <div class="legend">
-  <strong>Local checklist frequency</strong>
-  <div><span class="key" data-rate="red">Red</span>Below 1%</div>
-  <div><span class="key" data-rate="yellow">Yellow</span>1% to under 5%</div>
-  <div><span class="key" data-rate="green">Green</span>5% or more</div>
-  <p>Birds below 0.01% are hidden, including in your shortlist. Saved birds stay saved.</p>
-  <p>BirdNET estimates vary by place and week. Time of day doesn’t affect the estimate. Illustrations follow the month when seasonal data is available.</p>
- </div>
- <p class="privacy">Estimates run on this device. The first local search downloads a 9.5 MB model. Opening a bird saves seasonal estimates for this area. All California clears them. Tapping the sparkle in your shortlist shares all saved items and your active location with ChatGPT.</p>
+  <p id="geoStatus" role="status"></p>
+  <p id="geoError" role="alert"></p>
+ </section>
+ <section aria-labelledby="sortTitle">
+  <h2 id="sortTitle">Sort order</h2>
+  <div class="sortOrder" role="radiogroup" aria-labelledby="sortTitle">
+   <label><input type="radio" name="sortOrder" value="genus" checked><span>By genus</span></label>
+   <label title="Most common local birds first"><input type="radio" name="sortOrder" value="popularity"><span>Popularity</span></label>
+  </div>
+ </section>
 </main>
 </body>
 </html>

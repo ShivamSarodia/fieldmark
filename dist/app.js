@@ -3,6 +3,9 @@ const $=s=>document.querySelector(s);
 const all=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const paths={
+ back:'M20 12H4m7-7-7 7 7 7',
+ locate:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 2v4m0 12v4M2 12h4m12 0h4M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ calendar:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2M8 3v4m8-4v4M3 10h18M8 14h1m3 0h1m3 0h.1M8 17.5h1m3 0h1',
  trash:'M3.5 6h17M9 6V3h6v3M5.5 6l1 13a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7',
  sparkle:'M10 4Q11 12 18 13Q11 14 10 22Q9 14 2 13Q9 12 10 4ZM19 2v6M16 5h6M20 17v4M18 19h4',
  settings:'M3 6h4m4 0h10M3 18h10m4 0h4M9 4a2 2 0 1 0 0 4 2 2 0 1 0 0-4M15 16a2 2 0 1 0 0 4 2 2 0 1 0 0-4M3 12h10m4 0h4m-6-2a2 2 0 1 0 0 4 2 2 0 1 0 0-4',
@@ -57,6 +60,8 @@ const searchData=birds.map(b=>({
 }));
 function findBirds(scope={order,family,genus}){
  const within=sorted.filter(b=>nearby.includes(b.id)&&(sample?guideIds.has(b.id):(!scope.order||b.order===scope.order)&&(!scope.family||b.family===scope.family)&&(!scope.genus||b.genus===scope.genus)));
+ // Stable sorting keeps genus and name as the tie-breakers for equal estimates.
+ if(nearby.byPopularity)within.sort(nearby.byPopularity);
  const q=normalize(query.value);
  if(!q)return within;
  const terms=q.split(' ');
@@ -65,7 +70,7 @@ function findBirds(scope={order,family,genus}){
  // species whose names do not contain "plover". Prefer individual matches.
  const species=within.filter(b=>matches(searchData[b.i].names));
  if(species.length){
-  if(!scope.family&&!sample)return species;
+  if(nearby.byPopularity||(!scope.family&&!sample))return species;
   const rank=({i})=>{
    const {common,names}=searchData[i];
    return common===q?0:common.includes(q)?1:names.includes(q)?2:3;
@@ -378,13 +383,14 @@ function route(){
  if(hash&&!sample&&!selected&&!inFavorites()&&hash!=='#orders')history.replaceState(null,'',location.pathname+location.search);
  query.value=history.state?.search||'';
  setSearch(!inFavorites()&&!!query.value);
- renderResults(history.state);
+ // A preview offset from the previous ordering would skip the new first birds.
+ renderResults(history.state?.popular===!!nearby.byPopularity?history.state:null);
 }
 function navigate(hash,search='',preview,comparison){
  if(page.hidden){
   const positions={};
   for(const strip of all('.samples'))if(strip.scrollLeft)positions[strip.parentElement.dataset.key]=strip.scrollLeft/previews.step(strip);
-  history.replaceState({...history.state,search:query.value,positions,preview},'',location.href);
+  history.replaceState({...history.state,search:query.value,positions,preview,popular:!!nearby.byPopularity},'',location.href);
  }
  history.pushState({search,comparison,fromGuide:hash==='#settings',fromList:hash.startsWith('#bird/'),fromCatalog:hash==='#favorites'},'',hash);
  route();

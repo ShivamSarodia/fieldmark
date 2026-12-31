@@ -47,6 +47,22 @@ def exercise(browser, url):
         ['#bird/3950','#bird/3954','#family/Scolopacidae']))""")
     page.reload(wait_until='domcontentloaded')
     settings()
+    genus = loc('input[name="sortOrder"][value="genus"]')
+    popularity = loc('input[name="sortOrder"][value="popularity"]')
+    assert genus.is_checked()
+    popularity.tap()
+    assert popularity.is_checked()
+    assert loc('#settings > section:last-child > .sortOrder:last-child').count() == 1
+    assert loc('#settings .legend, #settings details, #sortHint').count() == 0
+    loc('#settingsBack').tap()
+    loc('.sample').first.wait_for()
+    assert page.evaluate("findBirds().every((b,i)=>b===sorted[i])")
+    assert not workers
+    settings()
+    assert popularity.is_checked()
+    assert loc('#usePlace').is_hidden()
+    loc('#editPlace').tap()
+    assert loc('#editPlace').get_attribute('aria-expanded') == 'true'
     assert loc('#placeDate').input_value() == '2026-02-07'
     assert loc('#placeTime').input_value() == '15:00'
     loc('#place').fill('94114')
@@ -55,6 +71,15 @@ def exercise(browser, url):
     loc('#usePlace button').tap()
     ready()
     assert total() == 388
+    assert page.evaluate("""() => {
+        const list=findBirds();
+        return new Set(list.map(b=>nearby.rate(b.id))).size===3 &&
+          list.every((b,i)=>!i||nearby.frequency(list[i-1].id).percent>=nearby.frequency(b.id).percent);
+    }""")
+    assert loc('.branch').evaluate_all("""rows=>rows.every(row=>{
+        const first=findBirds().find(b=>b.order===row.dataset.key);
+        return row.querySelector('.sample').getAttribute('href')==='#bird/'+first.id;
+    })""")
     assert page.evaluate("""findBirds().every(b=>{
         const pct=nearby.frequency(b.id).percent;
         return nearby.rate(b.id)===(pct<1?'red':pct<5?'yellow':'green');
@@ -66,6 +91,27 @@ def exercise(browser, url):
     loc('#query').fill('')
     page.reload(wait_until='domcontentloaded')
     ready()
+    assert len(workers) == 1
+    assert popularity.is_checked()
+    loc('#favoritesLink').tap()
+    assert loc('.favorites .cardMain').evaluate_all("rows=>rows.map(a=>a.hash)") == [
+        '#family/Scolopacidae', '#bird/3954']
+    loc('#browseLink').tap()
+    ready()
+    loc('.branch[data-key="Anseriformes"] .branchTitle').tap()
+    loc('.branch[data-key="Anatidae"] .branchTitle').tap()
+    loc('.cardMain').first.wait_for()
+    assert loc('.cardMain').evaluate_all("""cards=>cards.length>1&&cards.every((card,i,all)=>{
+        const pct=c=>nearby.frequency(birds[c.dataset.i].id).percent;
+        return !i||pct(all[i-1])>=pct(card);
+    })""")
+    settings()
+    assert loc('#usePlace').is_hidden()
+    assert loc('#placeSummary').inner_text() == 'San Francisco, CA 94114\nDec 28, 2026 · 8:37 AM'
+    genus.tap()
+    loc('#settingsBack').tap()
+    loc('.cardMain').first.wait_for()
+    assert page.evaluate("findBirds().every((b,i,list)=>!i||byGenus(list[i-1],b)<=0)")
     assert len(workers) == 1
     page.goto(url+'#bird/3950', wait_until='domcontentloaded')
     loc('#species .empty').wait_for()
@@ -126,6 +172,7 @@ def exercise(browser, url):
     assert loc('#caption .season').get_attribute('data-match') == 'false'
     loc('[data-act=collapse]').tap()
     loc('.localRate').tap()
+    loc('#editPlace').tap()
     assert loc('#placeTime').input_value() == '08:37'
     assert loc('#placeDate').input_value() == '2026-12-28'
     loc('#placeDate').fill('2026-05-09')
@@ -136,6 +183,7 @@ def exercise(browser, url):
     loc('[data-act=close]').tap()
     loc('#browseLink').tap()
     settings()
+    loc('#editPlace').tap()
     loc('#placeDate').fill('2026-02-07')
     loc('#usePlace button').tap()
     ready()
@@ -197,7 +245,6 @@ def exercise(browser, url):
         nearby_band = loc('.scientific .localRate').get_attribute('data-band')
         palette[nearby_band] = colors(pill)
         assert palette[nearby_band][1] == color
-        assert colors(loc(f'.legend .key[data-rate="{nearby_band}"]')) == palette[nearby_band]
     page.goto(url+'#favorites',wait_until='domcontentloaded')
     # Exercise exact checklist boundaries separately from the model's natural output.
     ids = page.evaluate('''() => {
@@ -222,6 +269,11 @@ def exercise(browser, url):
         badge=loc(f'.sample[href="#bird/{bird}"] .sizeBadge')
         assert badge.get_attribute('data-rate') == band
         assert colors(badge) == palette[band]
+    settings()
+    popularity.tap()
+    loc('#settingsBack').tap()
+    ready()
+    assert loc('.sample .sizeBadge').evaluate_all("els=>els.map(e=>e.dataset.rate)") == ['green', 'yellow', 'red']
     # A deliberate comparison jump can view a hidden species without
     # adding it back to the filtered checklist or disabling the model.
     loc(f'.sample[href="#bird/{ids[1]}"]').tap()
@@ -236,7 +288,7 @@ def exercise(browser, url):
     assert total()==3
     assert not errors, errors
     ctx.close()
-    print('PASS thresholds, seasonal views, favorites, ZIP, GPS movement, reload, return trip, weekly rollover, colors and opt-out')
+    print('PASS sort preferences, thresholds, seasonal views, favorites, ZIP, GPS movement, reload, return trip, weekly rollover, colors and opt-out')
 
 
 if __name__ == '__main__':

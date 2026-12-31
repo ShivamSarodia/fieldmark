@@ -3,10 +3,13 @@
 const nearby=(()=>{
  const settingsKey='fieldmark.location.v1',cacheKey='fieldmark.scores.4.1.f0a2d36e';
  const annualKey=cacheKey+'.annual',workerURL='geo/worker.js?v=f0a2d36e-2';
+ const sortKey='fieldmark.sort.v1';
+ const sortOptions=document.querySelectorAll('input[name="sortOrder"]');
  const miles=9,checkEvery=5*60*1000;
  const get=s=>document.querySelector(s);
  const button=get('#locationButton');
  const status=get('#geoStatus'),error=get('#geoError'),place=get('#place');
+ const editor=get('#usePlace'),editButton=get('#editPlace');
  const read=key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}};
  let volatile=false;
  function write(key,value){
@@ -43,6 +46,9 @@ const nearby=(()=>{
  const descriptions={red:'Under 1%',yellow:'1% to under 5%',green:'5% or more'};
  const validScores=s=>s&&birds.every(b=>Number.isFinite(s[b.id])&&s[b.id]>=0&&s[b.id]<=1);
  let choice=preference(),point=null,scores=null,historyCache=cached();
+ let popular=read(sortKey)==='popularity';
+ // The raw BirdNET score increases with checklist frequency.
+ const byPopularity=(a,b)=>scores[b.id]-scores[a.id];
  let changed,back,applying=false,month=null;
  let worker=null,timeout,serial=0,busy=false,lastCheck=0,lastPeriod='',zips;
  // Invert the published BirdNET 4.1 score curve to recover estimated
@@ -128,6 +134,23 @@ const nearby=(()=>{
   if(choice?.zip)return choice.city+', CA '+choice.zip;
   return point?point.lat.toFixed(2)+', '+point.lon.toFixed(2):'';
  }
+ function showSort(){
+  for(const option of sortOptions)option.checked=option.value===(popular?'popularity':'genus');
+  if(volatile)status.textContent='Browser storage unavailable. Changes may not persist.';
+ }
+ function showEditor(open){
+  editor.hidden=!open;
+  editButton.setAttribute('aria-expanded',String(open));
+  get('#editLabel').textContent=open?'Close':'Edit';
+ }
+ function placeSummary(){
+  if(choice?.mode!=='fixed')return '';
+  const location=locationLabel()||choice.lat+', '+choice.lon;
+  const date=new Date(choice.date+'T'+choice.time);
+  if(!Number.isFinite(date.getTime()))return location;
+  return location+'\n'+date.toLocaleDateString('en-US',{dateStyle:'medium'})+' · '+
+   date.toLocaleTimeString('en-US',{timeStyle:'short'});
+ }
  function update(message=''){
   const fixed=choice?.mode==='fixed',live=choice?.mode==='device';
   const name=live?'Here & now':fixed?choice.zip||'Custom':'Settings';
@@ -136,14 +159,16 @@ const nearby=(()=>{
   button.querySelector('span').textContent=busy?'Updating…':name;
   button.title=choice?'Settings · '+location+' · '+period().label:'Settings';
   button.setAttribute('aria-label',button.title);
-  status.textContent=message||(scores?location+' · '+period().label:choice?'Local estimates unavailable.':'');
-  if(volatile)status.textContent+=' Browser storage unavailable. Changes may not persist.';
+  status.textContent=message||(choice&&!scores?'Local estimates unavailable.':'');
+  showSort();
   get('#allCalifornia').setAttribute('aria-pressed',String(!choice));
   get('#useDevice').setAttribute('aria-pressed',String(live));
-  get('#usePlace').classList.toggle('active',fixed);
+  editButton.setAttribute('aria-current',String(fixed));
+  get('#placeSummary').textContent=placeSummary();
   get('#useDevice').disabled=get('#usePlace button').disabled=busy;
  }
  function openSettings(){
+  showEditor(false);
   const now=new Date(),pad=n=>String(n).padStart(2,'0');
   const fixed=choice?.mode==='fixed'?choice:null;
   place.value=fixed?fixed.zip||fixed.lat+', '+fixed.lon:'';
@@ -280,12 +305,26 @@ const nearby=(()=>{
  function start(onChange,onBack){
   changed=()=>{}; // A cached fixed location can resolve before the initial route renders.
   back=onBack;
+  for(const option of sortOptions)option.onchange=()=>{
+   popular=option.value==='popularity';
+   write(sortKey,option.value);
+   showSort();
+  };
   get('#allCalifornia').onclick=()=>{disable();back()};
   get('#useDevice').onclick=()=>refresh({mode:'device'},true);
-  get('#usePlace').onsubmit=applyPlace;
+  editButton.onclick=()=>showEditor(editor.hidden);
+  editor.onsubmit=applyPlace;
   document.addEventListener('visibilitychange',()=>check(true));
   window.addEventListener('pageshow',()=>check(true));
   window.addEventListener('storage',event=>{
+   if(event.key===sortKey||event.key===null){
+    popular=read(sortKey)==='popularity';
+    showSort();
+    if(event.key===sortKey){
+     if(!get('#catalog').hidden)changed();
+     return
+    }
+   }
    if(event.key===cacheKey){historyCache=cached();return}
    if(event.key!==settingsKey&&event.key!==null)return;
    choice=preference();
@@ -303,6 +342,7 @@ const nearby=(()=>{
   setInterval(check,60000);
  }
  return {start,openSettings,leaveSettings,includes,rate,description,frequency,annualFrequency,band,
+  get byPopularity(){return popular&&scores?byPopularity:null},
   get activeLocation(){return choice&&scores?locationLabel():''},
   get month(){return month},get unavailable(){return !!choice&&!scores},get busy(){return busy}};
 })();
